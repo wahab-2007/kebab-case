@@ -49,7 +49,7 @@ export function round(root,ctx,id,question,{timed=true,timer=60,total=12}={}) {
     checked=false;
     current=question(Math.min(3,Math.floor(position/3)),position);
     root.innerHTML=`<section class="paper stack java-quiz">
-      <div class="game-bar"><span>Challenge <strong>${position+1}/${total}</strong></span>
+      <div class="game-bar"><span>Challenge <strong>${position+1}${Number.isFinite(total)?'/'+total:''}</strong></span>
         <span>Score <strong id="java-game-score">${score}</strong></span><span>Best <strong>${ctx.store.data.activity.javaBests[id]?.score??0}</strong></span></div>
       ${deadline?`<div class="stack">${meter(timeLeft,timer,'Round time remaining')}<small data-clock role="timer">${timeLeft} s</small></div>`:''}
       <div data-question></div>
