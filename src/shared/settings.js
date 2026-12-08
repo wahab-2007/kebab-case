@@ -8,9 +8,9 @@ const shortcuts=[['Alt + 1','Home'],['Alt + 2','IOOP2'],['Alt + 3','AF2'],['Alt 
 
 export function show(ctx) {
   const settings=ctx.store.data.settings;
-  const select=(key,label,choices)=>`<label class="field">${label}<select name="${key}">
+  const select=(key,label,choices)=>`<div class="field"><label for="setting-${key}">${label}</label><select id="setting-${key}" name="${key}">
     ${choices.map(([value,name])=>`<option value="${value}" ${settings[key]===value?'selected':''}>${name}</option>`).join('')}
-    </select></label>`;
+    </select></div>`;
   const check=(key,label,id='')=>`<label class="row"><input type="checkbox" name="${key}" ${id?'id="'+id+'"':''} ${settings[key]?'checked':''}> ${label}</label>`;
   const slider=(key,label)=>`<div class="field">
     <div class="range-heading"><label for="volume-${key}">${label}</label><output for="volume-${key}">${Math.round(settings[key]*100)}%</output></div>
