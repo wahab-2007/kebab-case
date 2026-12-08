@@ -1,8 +1,11 @@
 const validIndex = (index,total) => Number.isInteger(index) && index>=0 && index<total;
 
+const scalarAnswer=value=>value===null || typeof value==='string' || typeof value==='boolean' || Number.isInteger(value);
+const cleanAnswer=value=>scalarAnswer(value)?value:Array.isArray(value)&&value.every(scalarAnswer)?value:null;
+
 function response(raw) {
   return {
-    answer:raw?.answer ?? null,
+    answer:cleanAnswer(raw?.answer),
     tries:Number.isSafeInteger(raw?.tries) && raw.tries>0 ? raw.tries : 0,
     hint:Number.isInteger(raw?.hint) && raw.hint>=0 && raw.hint<=3 ? raw.hint : 0,
     accepted:raw?.accepted===true,

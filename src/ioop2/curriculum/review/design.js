@@ -17,7 +17,7 @@ export const design = [
     ['The current source line number','Whether the method uses an int parameter','The name of the method','The first call that satisfies a base case'],3,
     'Find the path that returns without recursing again.',
     'The base case returns directly. Then the suspended calls resume in reverse order, each with its own parameter value. Without a reachable base case the calls may exhaust the stack.'),
-  review('w5-06','A caller must be unable to add elements to a returned list or see later insertions into the original. Which return expression fits?',
+  review('w5-06','The original list contains no nulls. A caller must be unable to add elements to a returned list or see later insertions into the original. Which return expression fits?',
     ['Collections.unmodifiableList(original)','original','List.copyOf(original)','new ArrayList<>(original)'],2,
     'The result needs both a snapshot of membership and an unmodifiable API.',
     'List.copyOf creates an unmodifiable list from the current elements. An unmodifiable view still reflects changes to the backing list. The element objects themselves are shared in a shallow copy.'),
