@@ -5,7 +5,7 @@
   --success:var(--green); --warning:var(--hint); --danger:var(--red);
   --success-surface:var(--green-surface); --warning-surface:var(--hint-surface); --warning-edge:var(--hint-edge);
   --danger-surface:var(--red-surface); --danger-edge:var(--red-edge);
-  --heading:system-ui,sans-serif; --objective:var(--selected); --panel-shadow:#251c352a;
+  --heading:var(--ui-font); --objective:var(--selected); --panel-shadow:#251c352a;
   --hero-surface:var(--paper); --hero-glow:var(--space-tint); --star:var(--accent);
   --planet-highlight:#c6b2ec; --planet-mid:#8c6ab3; --planet-shadow:#5d4679;
   --planet-rim:#eadcf4; --planet-halo:#b599d64a; --orbit-ring:#a783c6;

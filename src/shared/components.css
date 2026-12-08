@@ -111,7 +111,7 @@ th { color:var(--ink); background:var(--surface); }
 .lesson-copy { font-size:1.02rem; }
 .lesson-paper .worked { padding:.85rem 1rem; border-left:3px solid var(--green-edge); background:var(--green-surface); border-radius:0 8px 8px 0; color:var(--ink); font-size:1.1rem; }
 .notation { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.82rem; margin:1.1rem 0; }
-.notation strong { display:flex; gap:.4rem; align-items:center; color:var(--accent); font:730 .78rem system-ui,sans-serif; }
+.notation strong { display:flex; gap:.4rem; align-items:center; color:var(--accent); font:730 .78rem var(--ui-font); }
 .notation p { margin-top:.37rem; color:var(--ink); font-size:1.08rem; }
 .lesson-reference { margin-top:1.2rem; color:var(--soft); font-size:.77rem; }
 .lesson-reference a { font-weight:780; }

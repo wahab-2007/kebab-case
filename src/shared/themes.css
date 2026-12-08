@@ -1,5 +1,6 @@
 :root {
-  font: 16px/1.5 system-ui, sans-serif;
+  font: 16px/1.5 var(--ui-font);
+  --ui-font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   color-scheme: light;
   color: var(--ink);
   background: var(--page);

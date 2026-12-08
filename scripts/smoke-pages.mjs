@@ -17,6 +17,12 @@ try {
       const home=await page.goto(url,{waitUntil:'domcontentloaded',timeout:12000});
       assert.equal(home?.status(),200);
       await page.getByRole('heading',{name:'Study',level:1,exact:true}).waitFor({timeout:6000});
+      const fontLoaded=await page.getByRole('heading',{name:'Study',level:1,exact:true}).evaluate(async heading=>{
+        const family='Atkinson Hyperlegible Next Variable';
+        const faces=await document.fonts.load(`700 16px "${family}"`);
+        return getComputedStyle(heading).fontFamily.includes(family) && faces.some(face=>face.status==='loaded');
+      });
+      assert.ok(fontLoaded,'The deployed homepage uses the bundled Java Orbit font');
       await page.getByRole('link',{name:'Start IOOP2',exact:true}).click();
       await page.getByRole('heading',{name:'What a program does',level:1,exact:true}).waitFor({timeout:6000});
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});

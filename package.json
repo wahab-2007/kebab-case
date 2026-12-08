@@ -17,6 +17,7 @@
     "audit": "node scripts/audit.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
     "katex": "^0.19.1"
   },
   "devDependencies": {
