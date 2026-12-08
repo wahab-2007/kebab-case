@@ -33,8 +33,8 @@ code, pre { font-family: ui-monospace, monospace; }
   padding: .09em .31em;
   border: 1px solid var(--edge);
   border-radius: .32em;
-  background: var(--code-blank);
-  color: var(--code-ink);
+  background: var(--surface);
+  color: var(--ink);
   font-size: .9em;
   overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone;
@@ -95,7 +95,7 @@ code, pre { font-family: ui-monospace, monospace; }
   border-radius: 50%;
 }
 .page-intro::before {
-  width: 13rem;
+  width: clamp(6.5rem,24vw,13rem);
   aspect-ratio: 1;
   right: 8%;
   top: 8%;
@@ -255,7 +255,7 @@ html[data-text="larger"] { font-size: 124%; }
 }
 
 #panel { background:var(--paper); border:1px solid var(--line); border-radius:.95rem; }
-.panel-bar { position:static; }
+.panel-bar { position:static; border-radius:.95rem .95rem 0 0; }
 .panel-bar h1 { font:730 clamp(1.45rem,3.4vw,2.18rem)/1.15 var(--heading); letter-spacing:-.035em; }
 .panel-content { min-width:0; }
 .lesson-workspace-panel > .panel-content { padding:0; }

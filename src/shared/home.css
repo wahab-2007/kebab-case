@@ -6,7 +6,7 @@
 .course-card:nth-child(2) .course-card-heading { background:var(--matcha-tint); }
 .course-card h2 { font-size:clamp(1.35rem,4vw,2.1rem); font-weight:850; letter-spacing:-.055em; margin-bottom:.37rem; }
 .course-card h2 a { color:var(--ink); }
-.course-card-heading p { font-weight:650; line-height:1.4; max-width:22ch; font-size:.91rem; }
+.course-card-heading p { font-weight:650; line-height:1.4; max-width:29ch; font-size:.91rem; }
 .course-card-content { display:grid; gap:.65rem; padding:1.15rem 1.25rem; }
 .course-stat { justify-content:space-between; color:var(--soft); font-size:.79rem; }
 .next-lesson { font-size:.92rem; font-weight:660; }
@@ -45,3 +45,10 @@
 .sticker-card[data-earned=false] .sticker-art { opacity:.48; }
 .sticker-card h2 { margin:.12rem 0 .18rem; }
 .sticker-card p { font-size:.85rem; }
+
+@keyframes course-art-float { 50% { translate:0 -.28rem; } }
+.course-art i { animation:course-art-float 7s ease-in-out infinite; }
+@media(max-width:390px) {
+  .course-card-heading { padding-inline:1rem; grid-template-columns:minmax(0,1fr) 6.75rem; }
+  .course-card-content { padding-inline:1rem; }
+}
