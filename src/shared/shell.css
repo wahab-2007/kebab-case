@@ -37,3 +37,5 @@
   .button.small { min-height:2.4rem; }
   .global-nav a,.course-nav a { min-height:2.25rem; align-content:center; }
 }
+.range-heading { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; }
+.range-heading output { color:var(--soft); font-variant-numeric:tabular-nums; }

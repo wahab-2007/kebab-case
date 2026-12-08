@@ -12,8 +12,9 @@ export function show(ctx) {
     ${choices.map(([value,name])=>`<option value="${value}" ${settings[key]===value?'selected':''}>${name}</option>`).join('')}
     </select></label>`;
   const check=(key,label,id='')=>`<label class="row"><input type="checkbox" name="${key}" ${id?'id="'+id+'"':''} ${settings[key]?'checked':''}> ${label}</label>`;
-  const slider=(key,label)=>`<label class="field">${label} <output>${Math.round(settings[key]*100)}%</output>
-    <input type="range" name="${key}" min="0" max="1" step=".01" value="${settings[key]}"></label>`;
+  const slider=(key,label)=>`<div class="field">
+    <div class="range-heading"><label for="volume-${key}">${label}</label><output for="volume-${key}">${Math.round(settings[key]*100)}%</output></div>
+    <input id="volume-${key}" type="range" name="${key}" min="0" max="1" step=".01" value="${settings[key]}"></div>`;
 
   ctx.root.innerHTML=`${header('Settings')}<div class="layout-two">
     <div class="stack">
@@ -55,7 +56,7 @@ export function show(ctx) {
   for (const input of ctx.root.querySelectorAll('select[name],input[name]')) {
     input.oninput=()=>{
       settings[input.name]=input.type==='checkbox'?input.checked:input.type==='range'?Number(input.value):input.value;
-      const output=input.closest('label').querySelector('output');
+      const output=input.closest('.field')?.querySelector('output');
       if (output) output.textContent=Math.round(settings[input.name]*100)+'%';
       ctx.apply();
       ctx.persist();

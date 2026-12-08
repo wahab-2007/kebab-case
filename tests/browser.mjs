@@ -194,7 +194,7 @@ try {
 
   await open(page,'settings','Settings');
   assert.equal(await page.getByRole('combobox',{name:/sound/i}).count(),0);
-  const volume=page.getByLabel(/Interface volume/);
+  const volume=page.getByRole('slider',{name:'Interface volume',exact:true});
   await volume.fill('0.27');
   await page.getByLabel('Theme',{exact:true}).selectOption('midnight');
   await page.reload();
