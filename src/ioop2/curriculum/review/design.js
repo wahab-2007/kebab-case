@@ -1,0 +1,28 @@
+import { review } from './choice.js';
+
+export const design = [
+  review('w3-05','Animal a = new Dog();. Both classes declare an instance method sound(), and Dog overrides it. Which implementation runs for a.sound()?',
+    ['Animal, because a is declared Animal','Both, in the order they were declared','Dog, because the receiver object is a Dog','Neither, unless a is cast to Dog'],2,
+    'The declared type checks that a call is legal. The receiver determines which override runs.',
+    'Animal declares sound(), so the compiler permits the call. Dynamic dispatch then selects the Dog override because the receiver is a Dog.'),
+  review('w3-10','A subclass constructor has no explicit this(...) or super(...) call. Its superclass has only a constructor that takes an int. What happens?',
+    ['The subclass fails to compile unless its constructor explicitly calls an available constructor','Java passes 0 to the superclass constructor','Java skips the superclass constructor','The error happens only when an object is first used'],0,
+    'Java inserts a no-argument super() when there is no explicit constructor delegation.',
+    'The inserted call cannot match the superclass constructor with an int parameter. A valid subclass constructor can explicitly call super with an int.'),
+  review('w4-04','Which type is a good fit for a fixed set of named states OPEN, CLOSED and PAUSED that should be checked at compile time?',
+    ['An int[] holding 0, 1 and 2','An enum named State','A String with no validation','A Boolean'],1,
+    'Look for the type that restricts the permitted values to its declared constants.',
+    'An enum names the allowed states and can be used directly in a switch. Arbitrary strings or integers can represent invalid states, and a boolean only has two values.'),
+  review('w4-07','A recursive method makes another call with n - 1. What helps you determine when its stack frames begin returning?',
+    ['The current source line number','Whether the method uses an int parameter','The name of the method','The first call that satisfies a base case'],3,
+    'Find the path that returns without recursing again.',
+    'The base case returns directly. Then the suspended calls resume in reverse order, each with its own parameter value. Without a reachable base case the calls may exhaust the stack.'),
+  review('w5-06','A caller must be unable to add elements to a returned list or see later insertions into the original. Which return expression fits?',
+    ['Collections.unmodifiableList(original)','original','List.copyOf(original)','new ArrayList<>(original)'],2,
+    'The result needs both a snapshot of membership and an unmodifiable API.',
+    'List.copyOf creates an unmodifiable list from the current elements. An unmodifiable view still reflects changes to the backing list. The element objects themselves are shared in a shallow copy.'),
+  review('w5-10','A class implements two unrelated interfaces that both provide a default method describe() with the same signature. Neither interface extends the other. What resolves the conflict?',
+    ['Override describe() in the class and choose the behavior explicitly','Reverse the order of the interfaces in implements','Mark the class final','Call describe() through a variable typed as Object'],0,
+    'There is no more specific interface default, so the class must resolve the ambiguity.',
+    'An explicit override satisfies both declarations. The override can call a specific direct superinterface default with InterfaceName.super.describe() when appropriate.'),
+];
