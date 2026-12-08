@@ -130,3 +130,10 @@ test('mixed revision alternates courses and filters due items',()=>{
   assert.deepEqual(selectReview(rows,{course:'all',week:'',progress:'due'},4,()=>.5).map(row=>row.course),
     ['ioop2','af2','af2']);
 });
+
+test('known course achievements survive a save reload and unknown flags are dropped',()=>{
+  const data=freshSave();
+  data.activity.achievements={'ioop2-first-page':101,'af2-first-page':102,unknown:103};
+  assert.deepEqual(readImport(JSON.stringify(data)).save.activity.achievements,
+    {'ioop2-first-page':101,'af2-first-page':102});
+});

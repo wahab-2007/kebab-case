@@ -1,5 +1,5 @@
 import { fresh as freshAf2, decodeSave as decodeAf2, today, unlock } from '../af2/state.js';
-import { javaStickers } from './achievements.js';
+import { achievementIds, javaStickers } from './achievements.js';
 import { freshSave as freshJava, importSave as decodeJava } from '../ioop2/systems/save.js';
 
 export const SAVE_KEY = 'kebab-case.v1';
@@ -56,7 +56,7 @@ function sanitizeActivity(raw, data) {
   data.javaMistakesCorrected = bounded(raw.javaMistakesCorrected);
   if (plain(raw.achievements)) {
     data.achievements = Object.fromEntries(Object.entries(raw.achievements)
-      .filter(([id,at])=>/^[a-z][a-z-]{0,32}$/.test(id) && bounded(at,8.64e15)).slice(0,30));
+      .filter(([id,at])=>achievementIds.has(id) && bounded(at,8.64e15)).slice(0,30));
   }
   if (!plain(raw.javaBests)) return;
   for (const [id,score] of Object.entries(raw.javaBests).slice(0,25)) {

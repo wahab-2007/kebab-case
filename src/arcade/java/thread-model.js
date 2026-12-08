@@ -28,4 +28,3 @@ export function counterSchedule(locked) {
     finished() { return workers.every(id=>state.workers[id].next===3); },
   };
 }
-

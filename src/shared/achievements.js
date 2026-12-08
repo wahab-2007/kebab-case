@@ -8,6 +8,8 @@ export const javaStickers = [
   ['ioop2-comeback','Second pass','Correct twenty different Java mistakes.','heart',data=>data.activity.javaMistakesCorrected>=20],
 ];
 
+export const achievementIds = new Set([...javaStickers.map(([id])=>id),...stickers.map(([id])=>'af2-'+id)]);
+
 export function latestAchievement(data) {
   const earned=data.activity.achievements;
   const [id]=Object.entries(earned).sort(([,a],[,b])=>b-a)[0]??[];

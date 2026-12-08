@@ -23,4 +23,3 @@ export function objectModel() {
     value(name) { return names.has(name)&&pointers[name]?objects[pointers[name]-1].value:null; },
   };
 }
-

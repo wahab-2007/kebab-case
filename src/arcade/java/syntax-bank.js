@@ -19,4 +19,3 @@ export function syntaxQuestion(level,index,random=Math.random) {
   return {id:'syntax-'+index,type:'truefalse',prompt:'Does this compile inside a method where count is an int and lock is an Object?',
     code:answer?valid:invalid,answer,explanation};
 }
-
