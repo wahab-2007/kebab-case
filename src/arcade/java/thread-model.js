@@ -1,5 +1,4 @@
 export const workers=['A','B'];
-const phases=['Read shared counter','Add one locally','Write to shared counter','Finished'];
 
 export function counterSchedule(locked) {
   const state={value:0,lock:null,workers:{A:{next:0,local:null},B:{next:0,local:null}},log:[]};

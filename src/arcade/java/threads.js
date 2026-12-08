@@ -3,6 +3,7 @@ import { personalBest } from './round.js';
 
 import { workers, counterSchedule } from './thread-model.js';
 
+const phases=['Read shared counter','Add one locally','Write to shared counter','Finished'];
 const stages=[
   {locked:false,goal:1,title:'Cause a lost update',description:'Interleave the two workers so both steps finish and the shared counter reaches only 1.'},
   {locked:true,goal:2,title:'Protect the update',description:'Finish both workers. Each worker holds the same lock during read, add, and write.'},
