@@ -1,3 +1,4 @@
+import { studyInfo } from './course/study-info.js';
 import { loadWeek, weeks } from './course/index.js';
 import { show as showCourse } from './home.js';
 import { mountQuestion } from './exercise.js';
@@ -55,6 +56,7 @@ function openLesson(ctx,lessons,lesson) {
     ctx.store.save();
   };
   const names = ['Guided attempt','Independent practice','Mastery check'];
+  const [infoTitle,info,tryThis]=studyInfo[lesson.week-1];
 
   ctx.root.innerHTML = `<a class="course-back" href="#af2/learn/${lesson.week}">${icon('back',15)} Week ${lesson.week}</a>
     ${header(lesson.title, '', `${topic.name} · Checkpoint ${lesson.index} of ${topic.length}`)}
@@ -62,6 +64,8 @@ function openLesson(ctx,lessons,lesson) {
       <article class="paper lesson-paper" aria-label="Explanation"><h2>Explanation</h2><p class="lesson-copy">${escape(lesson.summary)}</p>
         <div class="notation math"><strong>Notation</strong><p>${escape(lesson.notation)}</p></div>
         <h2>Worked example</h2><p class="worked math">${escape(lesson.example)}</p>
+        <details class="card study-info"><summary>More info · ${escape(infoTitle)}</summary>
+          <div><p>${escape(info)}</p><p><strong>Try this</strong> ${escape(tryThis)}</p></div></details>
         <details class="card lesson-visual"><summary>Visual demonstration</summary><div data-example-visual></div></details>
         <div class="row lesson-reference"><a href="${escape(lesson.source.url)}">${escape(lesson.source.label)} ${icon('arrow',13)}</a>
           ${[1,3,4,7,9,10].includes(lesson.week) ? link('Try in Maths Lab',`lab/${({1:'logic',3:'sets',4:'number',7:'number',9:'graph',10:'relation'})[lesson.week]}`,'small',false):''}</div>
