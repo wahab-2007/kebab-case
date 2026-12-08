@@ -1,12 +1,11 @@
-import { choiceFor, effects } from './sound-effects.js';
 import { synthesizeCue } from './synth.js';
+
+const interfaceEvents = new Set(['hover','press','nav','open','close','select','type']);
 
 export function makeAudio(getSettings) {
   let context;
   let gains;
   let resume;
-  let preview;
-  let previewVersion = 0;
   let active = 0;
   const buffers = new Map();
   const last = new Map();
@@ -14,7 +13,6 @@ export function makeAudio(getSettings) {
   function update() {
     if (!gains) return;
     const settings = getSettings();
-    if (settings.mute) stopPreview();
     for (const [bus,gain] of Object.entries(gains)) {
       gain.gain.setTargetAtTime(settings.mute?0:settings[bus],context.currentTime,.018);
     }
@@ -42,19 +40,17 @@ export function makeAudio(getSettings) {
 
   function sourceFor(event) {
     const settings = getSettings();
-    const bus = effects.get(event)?.bus;
-    const choice = choiceFor(settings,event);
-    if (!gains || settings.mute || !settings[bus] || choice==='off' || context.state!=='running') return;
-    const key = event+'/'+choice;
-    if (!buffers.has(key)) {
-      const samples = synthesizeCue(event,choice,context.sampleRate);
+    const bus = interfaceEvents.has(event) ? 'ui' : 'game';
+    if (!gains || settings.mute || !settings[bus] || context.state!=='running') return;
+    if (!buffers.has(event)) {
+      const samples = synthesizeCue(event,context.sampleRate);
       if (!samples) return;
       const buffer = context.createBuffer(1,samples.length,context.sampleRate);
       buffer.copyToChannel(samples,0);
-      buffers.set(key,buffer);
+      buffers.set(event,buffer);
     }
     const source = context.createBufferSource();
-    source.buffer = buffers.get(key);
+    source.buffer = buffers.get(event);
     source.connect(gains[bus]);
     return source;
   }
@@ -76,24 +72,5 @@ export function makeAudio(getSettings) {
     active++;
   }
 
-  function stopPreview() {
-    previewVersion++;
-    preview?.stop();
-    preview = undefined;
-  }
-
-  async function previewSound(event) {
-    stopPreview();
-    const version = previewVersion;
-    await unlock();
-    if (version!==previewVersion) return false;
-    const source = sourceFor(event);
-    if (!source) return false;
-    source.onended = ()=>{ source.disconnect(); if (preview===source) preview=undefined; };
-    source.start();
-    preview = source;
-    return true;
-  }
-
-  return {play,unlock,update,previewSound,stopPreview};
+  return {play,unlock,update};
 }

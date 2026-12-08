@@ -2,26 +2,26 @@ const note = (pitch, time, duration, strength = 1)=>({pitch,time,duration,streng
 
 // Pitches are MIDI note numbers. Each pattern was composed for this interface.
 const scores = {
-  hover: [note(78,0,.047,.38)],
-  press: [note(61,0,.105,.72)],
-  nav: [note(62,0,.13,.7),note(69,.045,.17,.56)],
-  open: [note(60,0,.11,.65),note(64,.042,.14,.56)],
-  close: [note(65,0,.10,.58),note(60,.042,.12,.6)],
-  select: [note(66,0,.085,.53)],
-  type: [note(58,0,.047,.36)],
-  correct: [note(64,0,.18,.8),note(71,.055,.23,.62)],
-  wrong: [note(63,0,.13,.65),note(58,.06,.19,.62)],
-  lesson: [note(60,0,.23),note(67,.065,.27,.75),note(74,.13,.32,.6)],
-  xp: [note(74,0,.09,.38),note(78,.035,.11,.34)],
-  level: [note(65,0,.18,.75),note(69,.065,.22,.72),note(77,.13,.33,.65)],
-  sticker: [note(72,0,.13,.6),note(76,.05,.17,.58),note(81,.11,.23,.5)],
-  start: [note(55,0,.15,.78),note(62,.065,.15,.72),note(67,.13,.17,.74)],
-  restart: [note(59,0,.09,.56),note(66,.048,.13,.65)],
-  tick: [note(69,0,.067,.52)],
-  over: [note(62,0,.18,.69),note(57,.085,.29,.65)],
-  best: [note(64,0,.20,.85),note(71,.06,.25,.73),note(76,.125,.27,.67),note(83,.20,.3,.44)],
-  target: [note(51,0,.105,.85),note(62,.016,.045,.46)],
-  reload: [note(55,0,.068,.66),note(61,.052,.11,.58)],
+  hover: ['wood',note(78,0,.047,.38)],
+  press: ['bubble',note(77,0,.117,.65)],
+  nav: ['wood',note(77,0,.095,.69),note(72,.048,.12,.56)],
+  open: ['wood',note(69,0,.11,.65),note(74,.042,.14,.56)],
+  close: ['felt',note(76,0,.10,.58),note(71,.042,.12,.6)],
+  select: ['felt',note(75,0,.085,.53)],
+  type: ['wood',note(70,0,.043,.32)],
+  correct: ['wood',note(77,0,.19,.79),note(84,.07,.24,.72)],
+  wrong: ['bubble',note(81,0,.17,.69),note(75,.074,.25,.74)],
+  lesson: ['bubble',note(72,0,.32),note(78,.092,.37,.75),note(81,.18,.42,.62),note(84,.29,.53,.49)],
+  xp: ['felt',note(76,0,.09,.38),note(83,.035,.11,.34)],
+  level: ['chime',note(63,0,.28,.75),note(68,.09,.32,.72),note(75,.18,.42,.62),note(80,.29,.54,.54)],
+  sticker: ['chime',note(71,0,.13,.6),note(76,.05,.17,.58),note(83,.11,.23,.5)],
+  start: ['wood',note(77,0,.10,.77),note(83,.052,.13,.67)],
+  restart: ['felt',note(72,0,.09,.56),note(79,.048,.13,.65)],
+  tick: ['wood',note(77,0,.052,.44)],
+  over: ['felt',note(58,0,.32,.78),note(53,.13,.42,.73),note(48,.28,.67,.65)],
+  best: ['chime',note(77,0,.15,.61),note(81,.046,.17,.58),note(88,.10,.23,.41)],
+  target: ['bubble',note(91,0,.026,.45)],
+  reload: ['bubble',note(88,0,.028,.40),note(92,.027,.026,.41)],
 };
 
 const voices = {
@@ -31,10 +31,10 @@ const voices = {
   bubble: {partials:[[1,.88],[2,.10],[3,.027]],attack:.004, decay:5.7, sweep:.30, tap:.05, pitch:1},
 };
 
-export function synthesizeCue(event, variation, sampleRate) {
-  if (variation === 'off' || !Object.hasOwn(scores,event)) return;
-  const notes = scores[event];
-  const voice = voices[variation] ?? voices.felt;
+export function synthesizeCue(event, sampleRate) {
+  if (!Object.hasOwn(scores,event)) return;
+  const [instrument,...notes] = scores[event];
+  const voice = voices[instrument];
   const frames = Math.ceil(Math.max(...notes.map(tone=>tone.time+tone.duration))*sampleRate);
   const waveform = new Float32Array(frames);
   for (const {pitch,time,duration,strength} of notes) {
