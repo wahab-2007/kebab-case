@@ -2,139 +2,118 @@ import { createCodeBlock, mountExercise } from '../exercises/index.js';
 import { javaProseRenderer } from '../exercises/inline-code.js';
 import { escape } from './shell.js';
 import { markGlossaryTerms } from './glossary.js';
+import { learningDraft, summarizeLearning } from './learning-draft.js';
 
-export function launchLearning({ lesson, questions, title, kind, delayed = false, seconds = 0, draft, finishLabel = 'Finish', ui }) {
-  const total = questions.length;
-  const data = draft && draft.step >= 0 ? draft : { step: 0, results: [], tries: 0, hint: 0, answer: null };
+export function launchLearning({ lesson, questions, title, kind, draft, finishLabel = 'Finish', ui }) {
+  const total=questions.length;
+  const session=learningDraft(questions,draft);
   let mounted;
-  let clock;
-  let disposed = false;
-  const deadline = seconds ? Date.now() + seconds * 1000 : 0;
+  let disposed=false;
 
-  ui.show(kind, title);
-  const panel = ui.content;
-  const dialog = panel.closest('#panel');
-  const practice = lesson ? mountLessonWorkspace(panel, lesson) : panel;
+  ui.show(kind,title);
+  const panel=ui.content;
+  const dialog=panel.closest('#panel');
+  const practice=lesson?mountLessonWorkspace(panel,lesson):panel;
   if (lesson) dialog?.classList.add('lesson-workspace-panel');
   paintQuestion();
-  if (lesson && draft?.step >= 0) focusQuestion();
+  if (lesson && draft?.step>=0) focusQuestion();
 
   function paintQuestion() {
     mounted?.destroy();
-    if (!questions[data.step]) { finish(); return; }
-
-    const exercise = questions[data.step];
-    const prose = javaProseRenderer(exercise.code, lesson?.example.code);
+    const {step,responses}=session;
+    const exercise=questions[step];
+    if (!exercise) return finish();
+    const data=responses[exercise.id];
+    const prose=javaProseRenderer(exercise.code,lesson?.example.code);
+    const completed=Object.values(responses).filter(item=>item.accepted||item.hint===3).length;
     ui.sound('question');
-    const readout = `Question ${data.step + 1} of ${total}`;
-    practice.innerHTML = `
-      <div class="study-meter"><progress max="${total}" value="${data.step}" aria-label="Questions completed"></progress><span>${readout}</span></div>
-      ${deadline ? '<p id="exam-clock" role="timer"></p>' : ''}
+    practice.innerHTML=`
+      <div class="study-meter"><progress max="${total}" value="${completed}" aria-label="Questions completed"></progress><span>Question ${step+1} of ${total}</span></div>
       <div id="exercise-mount"></div>
+      <p id="restored-answer" class="muted" ${data.accepted?'':'hidden'}>Answer checked.</p>
       <div class="answer-tools">
-        ${delayed ? '<button class="button" id="skip-exercise">Skip</button>' : '<button class="button" id="hint-step">Get hint</button>'}
-        <button class="button" id="bookmark-exercise" ${delayed ? 'hidden' : ''}>${ui.bookmarked(exercise.id) ? 'Remove bookmark' : 'Bookmark'}</button>
-        <button class="button primary" id="next-exercise" disabled>${data.step === total - 1 ? escape(finishLabel) : 'Continue'} <span aria-hidden="true">→</span></button>
+        <button class="button" id="previous-exercise" ${step?'':'disabled'}>Previous question</button>
+        <button class="button" id="skip-exercise" ${data.accepted||data.hint===3?'hidden':''}>Skip question</button>
+        <button class="button" id="hint-step">Get hint</button>
+        <button class="button" id="bookmark-exercise">${ui.bookmarked(exercise.id)?'Remove bookmark':'Bookmark'}</button>
+        <button class="button primary" id="next-exercise" ${data.accepted||data.hint===3?'':'disabled'}>${step===total-1?escape(finishLabel):'Continue'} <span aria-hidden="true">→</span></button>
       </div>
       <div class="hint-text" id="hint-text" hidden></div>`;
 
-    const next = practice.querySelector('#next-exercise');
-    const mark = practice.querySelector('#bookmark-exercise');
-    const hint = practice.querySelector('#hint-step');
-    const hintText = practice.querySelector('#hint-text');
-    const skip = practice.querySelector('#skip-exercise');
-    const mount = practice.querySelector('#exercise-mount');
-    let accepted = Boolean(data.accepted);
+    const next=practice.querySelector('#next-exercise');
+    const mark=practice.querySelector('#bookmark-exercise');
+    const hint=practice.querySelector('#hint-step');
+    const hintText=practice.querySelector('#hint-text');
+    const skip=practice.querySelector('#skip-exercise');
+    const feedback=practice.querySelector('#restored-answer');
+    const mount=practice.querySelector('#exercise-mount');
 
-    mounted = mountExercise(mount, exercise, {
-      exam: delayed,
-      prose,
-      showHint: false,
-      initialAnswer: data.answer ?? undefined,
-      onAnswer: answer => {
-        data.answer = answer;
-        if (!delayed && accepted) { accepted = false; data.accepted = false; next.disabled = true; }
-        if (delayed) next.disabled = !mounted.canSubmit();
-        ui.save(data);
+    mounted=mountExercise(mount,exercise,{
+      prose,showHint:false,initialAnswer:data.answer??undefined,
+      onAnswer:answer=>{
+        data.answer=answer;
+        data.accepted=false;
+        feedback.hidden=true;
+        next.disabled=data.hint!==3;
+        skip.hidden=data.hint===3;
+        ui.save(session);
       },
-      onCheck: result => {
+      onCheck:result=>{
         if (lesson) markGlossaryTerms(mount.querySelector('.q-feedback'));
-        if (accepted) return;
+        if (data.accepted) return;
         data.tries++;
-        ui.onAnswer(exercise, result.correct, data.tries === 1 && data.hint < 3,data.answer);
+        data.accepted=result.correct;
+        ui.onAnswer(exercise,result.correct,data.tries===1&&data.hint<3,data.answer);
         if (result.correct) {
-          accepted = true;
-          data.accepted = true;
-          next.disabled = false;
+          next.disabled=false;
+          skip.hidden=true;
           ui.sound('correct');
           next.focus();
-        } else {
-          ui.sound('incorrect');
-        }
-        ui.save(data);
+        } else ui.sound('incorrect');
+        ui.save(session);
       },
     });
     if (lesson) markGlossaryTerms(mount.querySelector('.q-prompt'));
 
-    function drawHint() {
-      const hints = [
-        exercise.hint,
-        exercise.hints?.[1] ?? (lesson ? lesson.steps.at(-1) : 'Trace one case at a time. Check the type or value before and after each operation.'),
-        exercise.explanation,
-      ];
-      hintText.hidden = data.hint === 0;
-      hintText.innerHTML = data.hint ? prose(hints[data.hint - 1]) : '';
-      if (lesson) markGlossaryTerms(hintText);
-      if (data.hint === 3) {
-        const solution = document.createElement('pre');
-        solution.className = 'q-code';
-        solution.textContent = formatAnswer(exercise);
-        hintText.append(solution);
-      }
-      if (hint) {
-        hint.textContent = ['Get hint', 'More guidance', 'Show solution', 'Solution shown'][data.hint];
-        hint.disabled = data.hint === 3;
-      }
-      if (data.hint === 3) next.disabled = false;
-    }
-    drawHint();
 
-    if (delayed) next.disabled = !mounted.canSubmit();
-    else if (accepted) next.disabled = false;
-
-    if (hint) hint.onclick = () => {
-      data.hint = Math.min(3, data.hint + 1);
+    hint.onclick=()=>{
+      data.hint=Math.min(3,data.hint+1);
       if (data.hint===3 && data.tries===0) ui.onAnswer(exercise,false,false,data.answer);
+      if (data.hint===3) skip.hidden=true;
       ui.sound('page');
-      ui.save(data);
+      ui.save(session);
       drawHint();
     };
-    mark.onclick = () => {
-      mark.textContent = ui.bookmark(exercise.id) ? 'Remove bookmark' : 'Bookmark';
-    };
-    next.onclick = () => {
-      const correct = delayed ? mounted.grade().correct : accepted;
-      if (delayed) ui.onAnswer(exercise,correct,true,data.answer);
-      advance(exercise, correct);
-    };
-    if (skip) skip.onclick = () => advance(exercise, false);
-    if (deadline) updateTime();
+    mark.onclick=()=>{ mark.textContent=ui.bookmark(exercise.id)?'Remove bookmark':'Bookmark'; };
+    practice.querySelector('#previous-exercise').onclick=()=>move(step-1);
+    next.onclick=()=>advance();
+    skip.onclick=()=>{ data.skipped=true; advance(); };
   }
 
-  function advance(exercise, correct) {
-    data.results.push({
-      id: exercise.id, correct, first: correct && (delayed || data.tries === 1) && data.hint < 3,
-      answer: data.answer, revealed: data.hint === 3, tries: data.tries,
-    });
-    data.step++;
-    data.tries = 0;
-    data.hint = 0;
-    data.accepted = false;
-    data.answer = null;
-    if (data.step === total) { finish(); return; }
-    ui.save(data);
+  function move(index) {
+    session.step=index;
+    ui.save(session);
     paintQuestion();
     focusQuestion();
+  }
+
+  function advance() {
+    if (session.step<total-1) { move(session.step+1); return; }
+    const pending=questions.findIndex(({id})=>{
+      const item=session.responses[id];
+      return !item.accepted && item.hint!==3;
+    });
+    if (pending<0) { finish(); return; }
+    ui.save(session);
+    mounted?.destroy();
+    mounted=undefined;
+    practice.innerHTML=`<section class="finish-card"><h3 tabindex="-1">Review unanswered questions</h3>
+      <p>You can go back to your saved answers or finish with unanswered questions.</p>
+      <div class="row"><button class="button primary" data-review-pending>Review questions</button>
+      <button class="button" data-finish-unanswered>Finish with unanswered questions</button></div></section>`;
+    practice.querySelector('h3').focus();
+    practice.querySelector('[data-review-pending]').onclick=()=>move(pending);
+    practice.querySelector('[data-finish-unanswered]').onclick=finish;
   }
 
   function focusQuestion() {
@@ -151,34 +130,14 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
     prompt.focus({ preventScroll: true });
   }
 
-  function updateTime() {
-    clearTimeout(clock);
-    if (disposed) return;
-    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    if (!left) { finish(); return; }
-    const readout = panel.querySelector('#exam-clock');
-    if (!readout) return;
-    readout.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} remaining`;
-    clock = setTimeout(updateTime, 250);
-  }
-
   function finish() {
     if (disposed) return;
     dispose();
-    const known = new Set(data.results.map(result => result.id));
-    const results = [...data.results, ...questions.filter(question => !known.has(question.id))
-      .map(question => ({ id: question.id, correct: false, first: false, revealed: false, tries: 0 }))];
-    ui.finish({
-      total, results, score: results.filter(item => item.correct).length,
-      firstCorrect: results.filter(item => item.first).length,
-      revealed: results.filter(item => item.revealed).length,
-      attempts: results.reduce((count, item) => count + item.tries, 0),
-    });
+    ui.finish(summarizeLearning(questions,session.responses));
   }
 
   function dispose() {
-    disposed = true;
-    clearTimeout(clock);
+    disposed=true;
     mounted?.destroy();
     if (lesson) dialog?.classList.remove('lesson-workspace-panel');
   }

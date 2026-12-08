@@ -207,7 +207,7 @@ export function show(ctx) {
       `${beginner ? 'Java from zero' : 'Week ' + lesson.week} · Lesson ${Number(id.split('-')[1])}`;
     activeSession = launchLearning({
       lesson, questions: lesson.exercises, kind,
-      title: lesson.title, draft: isDraft(draft, lesson) ? draft : undefined,
+      title: lesson.title, draft,
       finishLabel: continuous ? (next ? 'Next lesson' : reviewing ? 'Finish review' : 'Finish course') : undefined,
       ui: sessionTools({
         draft: data => {
@@ -239,22 +239,7 @@ export function show(ctx) {
 
   function inProgressDraft(lesson) {
     const draft = save.drafts[lesson.id];
-    return draft?.step >= 0 && isDraft(draft, lesson) ? draft : undefined;
-  }
-
-  function isDraft(draft, lesson) {
-    const exercise = lesson.exercises[draft?.step];
-    const answer = draft?.answer;
-    const validAnswer = answer === null || answer === undefined || (exercise && (
-      ['blank','fix','output'].includes(exercise.type)
-        ? typeof answer === 'string' || (exercise.type === 'blank' && Array.isArray(answer) && answer.every(item => typeof item === 'string'))
-        : Array.isArray(answer) ? answer.every(item => item === null || Number.isInteger(item))
-          : typeof answer === 'boolean' || Number.isInteger(answer)
-    ));
-    return Boolean(validAnswer && draft && Number.isInteger(draft.step) && draft.step >= -1 && draft.step < lesson.exercises.length &&
-      Array.isArray(draft.results) && draft.results.length === Math.max(0, draft.step) &&
-      draft.results.every((item, index) => item?.id === lesson.exercises[index].id) &&
-      Number.isInteger(draft.hint) && draft.hint >= 0 && draft.hint <= 3 && Number.isSafeInteger(draft.tries));
+    return draft?.step >= 0 && draft.step<lesson.exercises.length ? draft : undefined;
   }
 
   function startBoss(id) {
