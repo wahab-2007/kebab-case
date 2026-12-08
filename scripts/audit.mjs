@@ -22,7 +22,7 @@ const names = output=>output.toString().split('\0').filter(Boolean);
 
 function checkFile(path, bytes, allowed, ref = '') {
   const display = ref ? `${ref.slice(0,7)} ${path}` : path;
-  if (!(path === '.gitignore' || allowed.has(extname(path).toLowerCase())) ||
+  if (!(path === '.gitignore' || path === 'dist/third-party-notices.txt' || allowed.has(extname(path).toLowerCase())) ||
       pathPatterns.some(pattern=>pattern.test(path))) {
     violations.push(`${display} · unexpected file type or directory`);
     return;
