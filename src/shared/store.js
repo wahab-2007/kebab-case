@@ -1,4 +1,5 @@
 import { fresh as freshAf2, decodeSave as decodeAf2, today, unlock } from '../af2/state.js';
+import { javaStickers } from './achievements.js';
 import { freshSave as freshJava, importSave as decodeJava } from '../ioop2/systems/save.js';
 
 export const SAVE_KEY = 'kebab-case.v1';
@@ -146,18 +147,13 @@ export function touchStudy(data) {
 }
 
 export function award(data) {
-  unlock(data.af2);
-  const ioop2=data.ioop2;
-  const achieved = [
-    ['ioop2-first-page',Object.keys(ioop2.lessons).length>0],
-    ['ioop2-mastered',Object.values(ioop2.lessons).some(item=>item.mastered)],
-    ['ioop2-debug',Boolean(data.activity.javaBests.debug?.score)],
-    ['ioop2-assessment',Object.keys(ioop2.bosses).length>0 || ioop2.exams.length>0],
-    ['ioop2-comeback',data.activity.javaMistakesCorrected>=20],
-  ];
-  let awarded=false;
-  for (const [id,eligible] of achieved) {
-    if (eligible && !data.activity.achievements[id]) { data.activity.achievements[id]=Date.now(); awarded=true; }
+  const earned=data.activity.achievements;
+  const now=Date.now();
+  const newMath=unlock(data.af2);
+  for (const [id] of newMath) earned['af2-'+id]=now;
+  let awarded=newMath.length>0;
+  for (const [id,,,,eligible] of javaStickers) {
+    if (!earned[id] && eligible(data)) { earned[id]=now; awarded=true; }
   }
   return awarded;
 }

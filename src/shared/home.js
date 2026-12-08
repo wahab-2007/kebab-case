@@ -1,5 +1,6 @@
 import { escape, header, icon, link, meter } from './ui.js';
 import { courseLabels, courseNames, courseProgress, dueCounts, nextLevel, studyStreak, studyTime } from './progress.js';
+import { latestAchievement } from './achievements.js';
 import { totalXp } from './store.js';
 
 function courseCard(data, course) {
@@ -33,7 +34,8 @@ export function show(ctx) {
     label:item.concepts[0]||'Java exercise',route:'ioop2/revision/'+id,at:item.at,
   }))].sort((a,b)=>b.at-a.at).slice(0,3);
   const best=Math.max(0,...Object.values(data.af2.bests).map(item=>item.score),...Object.values(data.activity.javaBests).map(item=>item.score));
-  const unlocked=Object.keys(data.activity.achievements).length+data.af2.stickers.length;
+  const unlocked=Object.keys(data.activity.achievements).filter(id=>id.startsWith('ioop2-')).length+data.af2.stickers.length;
+  const latest=latestAchievement(data);
   const questions=data.af2.stats.total+data.ioop2.stats.answers;
   ctx.root.innerHTML=`<div class="home-heading">${header('Study')}${last?link('Resume last activity',last,'secondary'):''}</div>
     <div class="course-grid">${courseCard(data,'ioop2')}${courseCard(data,'af2')}</div>
@@ -52,6 +54,6 @@ export function show(ctx) {
         <p>${best?`Top arcade score ${best}`:'Play today’s shared set of formulas.'}</p></section>
       <section class="paper home-tool"><div class="tool-icon" aria-hidden="true">${icon('award',21)}</div>
         <div><h2><a href="#collection">Collection</a></h2><p>${unlocked} stickers earned</p></div>
-        <p>See your course and arcade achievements.</p></section>
+        <p>${latest?'Latest sticker · '+escape(latest):'See your course and arcade achievements.'}</p></section>
     </div>`;
 }
