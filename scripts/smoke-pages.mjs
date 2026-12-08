@@ -34,6 +34,12 @@ try {
       await page.getByRole('link',{name:'Home',exact:true}).click();
       await page.getByRole('link',{name:'Start IOOP2',exact:true}).click();
       await page.getByRole('heading',{name:'What a program does',level:1,exact:true}).waitFor({timeout:6000});
+      await page.getByText('More info · Trace one line at a time',{exact:true}).click();
+      await page.getByText(/Keep a small table of the values Java knows/).waitFor({timeout:6000});
+      await page.getByRole('button',{name:'Skip question',exact:true}).click();
+      await page.getByText('Question 2 of 4',{exact:true}).waitFor({timeout:6000});
+      await page.getByRole('button',{name:'Previous question',exact:true}).click();
+      await page.getByText('Question 1 of 4',{exact:true}).waitFor({timeout:6000});
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
       if (af2) assert.equal(af2.status(),200);
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});

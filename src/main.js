@@ -1,9 +1,9 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
-import './shared/study.css';
 import './shared/themes.css';
 import './shared/components.css';
 import './shared/shell.css';
 import './shared/home.css';
+import './shared/study.css';
 import { makeAudio } from './shared/audio.js';
 import { applyOrbitPalette } from './shared/theme-presets.js';
 import { createStore, award, touchStudy, totalXp } from './shared/store.js';

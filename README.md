@@ -4,10 +4,12 @@ kebab-case combines IOOP2 Java study and AF2 mathematics in one browser app. It 
 
 ## Study
 
-- **IOOP2** has 117 lessons including nine Java-from-zero lessons, continuous study, 810 lesson exercises, 36 assessment questions, nine weekly assessments, a cumulative final, and configurable practice examinations. The Java Lab has precomputed traces, editable code repair, and quick references. The browser checks curated answers locally. Java examples and applicable output exercises are compiled and checked separately with the JDK.
+- **IOOP2** has 117 lessons including nine Java-from-zero lessons, continuous study, 830 lesson exercises, 36 assessment questions, nine weekly assessments, a cumulative final, and configurable practice examinations. The Java Lab has precomputed traces, editable code repair, and quick references. The browser checks curated answers locally. Java examples and applicable output exercises are compiled and checked separately with the JDK.
 - **AF2** has 100 checkpoints, 439 authored and generated practice questions, a Maths Lab with logic, sets, mappings, numbers, graphs and relations, and topic or full mock exams. Written proofs use worked marking guides for self-assessment.
 - **Arcade** has 15 games. Java games include Syntax Sprint, Debug Dungeon, Code Builder, Object Factory and Thread Traffic. AF2 keeps all ten games, including the five modes of Infinite Propositional Logic and the Logic Rush range.
 - **Revision** combines both courses in one round, with topic, week, difficulty, format and progress filters. The mistake notebook keeps the submitted answer, marking explanation and next review date.
+
+In Java and AF2 lessons, open **More info** for extra context and a self-check. Use **Previous question** or **Skip question** to move around while keeping your input. If you reach the end with unanswered questions, you can return to them or finish the session.
 
 ## Settings and saves
 
