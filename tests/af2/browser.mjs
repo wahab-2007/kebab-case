@@ -127,7 +127,7 @@ try {
   await page.getByText('A ∩ B',{exact:true}).waitFor();
 
   await go(page,'arcade','Arcade');
-  assert.equal(await page.locator('.arcade-entry').count(),10);
+  assert.equal(await page.locator('.arcade-card').count(),15);
   await page.screenshot({path:join(pictures,'af2-arcade.png'),fullPage:true,animations:'disabled'});
   await go(page,'arcade/logic/survival','Infinite Propositional Logic');
   await click(page,'Start round');
