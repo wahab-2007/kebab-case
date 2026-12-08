@@ -1,5 +1,5 @@
 export const syntaxFamilies = [
-  n=>[`int count = ${n};`,`int count = "${n}";`,'An int stores an integer. A double-quoted literal has type String.'],
+  n=>[`int tokenCount = ${n};`,`int tokenCount = "${n}";`,'An int stores an integer. A double-quoted literal has type String.'],
   n=>[`if (count > ${n}) { count++; }`,`if (count > ${n}) ( count++; )`,'A Java statement block uses braces. Parentheses enclose the condition.'],
   n=>[`int[] values = {${n}, ${n+1}};`,`int[] values = [${n}, ${n+1}];`,'Array initializers use braces for values. Square brackets belong in the type and index syntax.'],
   n=>[`for (int i=0; i<${n}; i++) { count += i; }`,`for (int i=0, i<${n}, i++) { count += i; }`,'The three parts of a for loop are separated by semicolons.'],
