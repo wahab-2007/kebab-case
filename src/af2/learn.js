@@ -3,7 +3,7 @@ import { show as showCourse } from './home.js';
 import { mountQuestion } from './exercise.js';
 import { mountVisual } from './lesson-visual.js';
 import { completeLesson } from './state.js';
-import { escape, header, icon, link, meter } from './ui.js';
+import { button, escape, header, icon, link, meter } from './ui.js';
 
 const firstMastery = [
   ['Is “Everyone likes maths” a proposition when referring to a fixed group at a fixed time?', 'Yes. It makes a claim that is true or false.', 'No. Only true sentences are propositions.', 'Check whether the claim has a truth value, even if you do not know it.'],
@@ -39,9 +39,21 @@ function openLesson(ctx,lessons,lesson) {
   const masteryQuestion = previous ?? { ...lesson.questions[0], id: lesson.id+'-mastery', prompt,
     answer, type:'choice', alternatives:[alternative], hint, explanation:hint };
   const questions = [...lesson.questions,masteryQuestion];
-  const draft = data.drafts[lesson.id] ?? { stage:0, results:[] };
-  let stage = Math.min(draft.stage,2);
-  const results = [...draft.results].slice(0,stage);
+  const prior = data.drafts[lesson.id];
+  let stage = prior?.stage ?? 0;
+  const responses = questions.map((question,index)=>{
+    if (prior?.responses) return prior.responses[index] ?? {};
+    if (index===stage) return prior ?? {};
+    if (index<stage && index<(prior?.results?.length??0)) {
+      return prior.results[index]?{accepted:true,given:question.answer,attempts:1}:{hint:3};
+    }
+    return {};
+  });
+  const done = response=>response.accepted || response.hint===3;
+  const saveDraft = ()=>{
+    data.drafts[lesson.id]={stage,responses};
+    ctx.store.save();
+  };
   const names = ['Guided attempt','Independent practice','Mastery check'];
 
   ctx.root.innerHTML = `<a class="course-back" href="#af2/learn/${lesson.week}">${icon('back',15)} Week ${lesson.week}</a>
@@ -54,7 +66,7 @@ function openLesson(ctx,lessons,lesson) {
         <div class="row lesson-reference"><a href="${escape(lesson.source.url)}">${escape(lesson.source.label)} ${icon('arrow',13)}</a>
           ${[1,3,4,7,9,10].includes(lesson.week) ? link('Try in Maths Lab',`lab/${({1:'logic',3:'sets',4:'number',7:'number',9:'graph',10:'relation'})[lesson.week]}`,'small',false):''}</div>
       </article>
-      <section class="paper practice-paper" aria-label="Practice"><div id="lesson-meter"></div><div id="lesson-question"></div></section>
+      <section class="paper practice-paper" aria-label="Practice"><div id="lesson-meter"></div><div id="lesson-question"></div><div class="row lesson-question-nav" id="lesson-navigation"></div></section>
     </div>`;
   const visual=ctx.root.querySelector('.lesson-visual');
   visual.addEventListener('toggle',()=>{
@@ -66,36 +78,63 @@ function openLesson(ctx,lessons,lesson) {
   const questionRoot = ctx.root.querySelector('#lesson-question');
   const meterRoot = ctx.root.querySelector('#lesson-meter');
 
-  function draw(initial) {
-    meterRoot.innerHTML = `<div class="lesson-label row"><strong>${names[stage]}</strong><small>${stage+1} of 3</small></div>${meter(stage,3,'Checkpoint questions completed')}`;
+  const navigation=ctx.root.querySelector('#lesson-navigation');
+
+  function draw(focus=false) {
+    const response=responses[stage];
+    meterRoot.innerHTML = `<div class="lesson-label row"><strong>${names[stage]}</strong><small>${stage+1} of 3</small></div>${meter(responses.filter(done).length,3,'Checkpoint questions completed')}`;
+    navigation.innerHTML=button('Previous question','secondary',stage?'':'disabled')+
+      button('Skip question','secondary',`data-skip ${done(response)?'hidden':''}`);
+    navigation.firstElementChild.onclick=()=>move(stage-1);
+    const skip=navigation.querySelector('[data-skip]');
+    skip.onclick=()=>{ responses[stage]={...responses[stage],skipped:true}; advance(); };
     mountQuestion(questionRoot,questions[stage],ctx,{
-      initial, remember: state=>{
-        data.drafts[lesson.id] = { ...state, stage, results:[...results] };
-        ctx.store.save();
+      initial:response, remember: state=>{
+        responses[stage]={...responses[stage],...state};
+        skip.hidden=done(responses[stage]);
+        saveDraft();
       },
       label:stage===2?'Complete checkpoint':'Next exercise',
-      next: firstTry=>{
-        results.push(firstTry);
-        stage++;
-        if (stage===questions.length) {
-          const score = results.filter(Boolean).length;
-          completeLesson(data,lesson.id,score);
-          if (next!=='home') data.current = `${nextWeek}-${nextPosition}`;
-          ctx.save();
-          ctx.play('lesson');
-          meterRoot.innerHTML = meter(3,3,'Checkpoint complete');
-          questionRoot.innerHTML = `<div class="finish-card"><h2 tabindex="-1">Checkpoint complete</h2>
-            <p>${score} of 3 solved on the first try.</p><div class="row">${link(next==='home'?'Back to course':'Next checkpoint',next)}
-            ${link('Practice this topic',`practice/week-${lesson.week}`,'secondary')}</div></div>`;
-          questionRoot.querySelector('h2').focus();
-        } else {
-          data.drafts[lesson.id] = { stage, results:[...results] };
-          ctx.store.save();
-          draw();
-          questionRoot.querySelector('.question-prompt').focus();
-        }
-      },
+      next:advance,
     });
+    if (focus) questionRoot.querySelector('.question-prompt').focus();
   }
-  draw(draft);
+
+  function move(index) {
+    stage=index;
+    saveDraft();
+    draw(true);
+  }
+
+  function advance() {
+    if (stage<questions.length-1) { move(stage+1); return; }
+    const pending=responses.findIndex(response=>!done(response));
+    if (pending<0) { finish(); return; }
+    saveDraft();
+    navigation.replaceChildren();
+    questionRoot.innerHTML=`<section class="finish-card"><h2 tabindex="-1">Review unanswered questions</h2>
+      <p>You can return to a saved answer or finish with unanswered questions.</p>
+      <div class="row">${button('Review questions','primary','data-review-pending')}
+      ${button('Finish with unanswered questions','secondary','data-finish-unanswered')}</div></section>`;
+    questionRoot.querySelector('h2').focus();
+    questionRoot.querySelector('[data-review-pending]').onclick=()=>move(pending);
+    questionRoot.querySelector('[data-finish-unanswered]').onclick=finish;
+  }
+
+  function finish() {
+    const score=responses.filter(item=>item.accepted&&item.attempts===1&&!item.hint).length;
+    const unanswered=responses.filter(item=>!done(item)).length;
+    completeLesson(data,lesson.id,score);
+    if (next!=='home') data.current = `${nextWeek}-${nextPosition}`;
+    ctx.save();
+    ctx.play('lesson');
+    navigation.replaceChildren();
+    meterRoot.innerHTML = meter(3,3,'Checkpoint complete');
+    questionRoot.innerHTML = `<div class="finish-card"><h2 tabindex="-1">Checkpoint complete</h2>
+      <p>${score} of 3 solved on the first try.${unanswered?` ${unanswered} unanswered.`:''}</p>
+      <div class="row">${link(next==='home'?'Back to course':'Next checkpoint',next)}
+      ${link('Practice this topic',`practice/week-${lesson.week}`,'secondary')}</div></div>`;
+    questionRoot.querySelector('h2').focus();
+  }
+  draw();
 }

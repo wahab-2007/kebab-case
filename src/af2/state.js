@@ -31,6 +31,20 @@ function cleanAnswer(value) {
   return null;
 }
 
+function cleanResponse(value) {
+  return {given:cleanAnswer(value?.given), attempts:integer(value?.attempts,255),
+    hint:integer(value?.hint,3),accepted:value?.accepted===true,skipped:value?.skipped===true};
+}
+
+function cleanCheckpointDraft(value) {
+  const stage=integer(value.stage,2);
+  if (Array.isArray(value.responses)) {
+    return {stage,responses:value.responses.slice(0,3).map(cleanResponse)};
+  }
+  const {skipped,...response}=cleanResponse(value);
+  return {stage,...response,results:Array.isArray(value.results)?value.results.slice(0,3).map(item=>item===true):[]};
+}
+
 export function decodeSave(input) {
   if (typeof input !== 'string' || input.length > 2_200_000) throw new Error('Choose an all fine. save file under 2.2 MB.');
   const raw = JSON.parse(input);
@@ -55,9 +69,7 @@ export function decodeSave(input) {
   save.days = Array.isArray(raw.days) ? [...new Set(raw.days.filter(dateKey))].sort().slice(-366) : [];
   save.recent = Array.isArray(raw.recent) ? raw.recent.filter(identifier).slice(0,5) : [];
   save.current = typeof raw.current === 'string' && /^(?:10|[1-9])-(?:10|[1-9])$/.test(raw.current) ? raw.current : '1-1';
-  save.drafts = entries(raw.drafts, value => ({ stage: integer(value.stage,2),
-    given: cleanAnswer(value.given), results: Array.isArray(value.results) ? value.results.slice(0,3).map(item=>item===true) : [],
-    attempts: integer(value.attempts,255), hint: integer(value.hint,3), accepted: value.accepted === true }),100);
+  save.drafts = entries(raw.drafts,cleanCheckpointDraft,100);
   save.exam = cleanExam(raw.exam);
   save.exams = Array.isArray(raw.exams) ? raw.exams.slice(-25).map(cleanExam).filter(Boolean) : [];
   save.quizzes = Array.isArray(raw.quizzes) ? raw.quizzes.slice(-100).filter(item=>identifier(item?.id))
