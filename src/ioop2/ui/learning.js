@@ -2,6 +2,7 @@ import { createCodeBlock, mountExercise } from '../exercises/index.js';
 import { javaProseRenderer } from '../exercises/inline-code.js';
 import { escape } from './shell.js';
 import { markGlossaryTerms } from './glossary.js';
+import { lessonInfo } from '../curriculum/lesson-info.js';
 import { learningDraft, summarizeLearning } from './learning-draft.js';
 
 export function launchLearning({ lesson, questions, title, kind, draft, finishLabel = 'Finish', ui }) {
@@ -147,6 +148,7 @@ export function launchLearning({ lesson, questions, title, kind, draft, finishLa
 
 function mountLessonWorkspace(panel, lesson) {
   const prose = javaProseRenderer(lesson.example.code);
+  const info=lessonInfo[lesson.week];
   panel.innerHTML = `
     <nav class="lesson-jumps" aria-label="Lesson sections">
       <button type="button" class="button compact" data-pane="lesson-explanation">Explanation</button>
@@ -164,6 +166,8 @@ function mountLessonWorkspace(panel, lesson) {
         </details>
         ${lesson.practiceDetail ? `<aside class="practice-note"><strong>In practice</strong><p>${prose(lesson.practiceDetail)}</p></aside>` : ''}
         ${conceptNotesMarkup(lesson, prose)}
+        ${info?`<details class="worked-example study-info"><summary>More info · ${escape(info[0])}</summary>
+          <p>${prose(info[1])}</p><p><strong>Try this</strong> ${prose(info[2])}</p></details>`:''}
         <p class="lesson-source muted">Source reference · ${escape(lesson.source)}</p>
       </section>
       <section class="lesson-pane lesson-practice" id="lesson-practice" aria-labelledby="practice-title" tabindex="0">
