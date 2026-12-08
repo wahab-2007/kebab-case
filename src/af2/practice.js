@@ -81,25 +81,51 @@ export async function show(ctx) {
 }
 
 function play(ctx,questions) {
-  let index = 0;
-  let score = 0;
-  ctx.root.innerHTML = `${header('Practice round')}<section class="paper game-stage stack"><div id="round-status"></div><div id="practice-question"></div></section>`;
-  const stage = ctx.root.querySelector('#practice-question');
-  function next() {
-    ctx.root.querySelector('#round-status').innerHTML = `<div class="lesson-label row"><strong>Question ${index+1} of ${questions.length}</strong><small>Week ${questions[index].week}</small></div>${meter(index,questions.length,'Round progress')}`;
-    mountQuestion(stage,questions[index],ctx,{ label:index===questions.length-1?'Finish round':'Next question', next: first=>{
-      score += Number(first);
-      index++;
-      if (index<questions.length) {
-        next();
-        stage.querySelector('.question-prompt').focus();
-      } else {
-        ctx.root.querySelector('#round-status').innerHTML = meter(index,questions.length,'Round complete');
-        stage.innerHTML = `<div class="finish-card"><h2 tabindex="-1">Round complete</h2>
-          <p>${score} of ${questions.length} solved on the first try.</p>${link('Back to practice','practice','primary')}</div>`;
-        stage.querySelector('h2').focus();
-      }
-    }});
+  let index=0;
+  const responses=questions.map(()=>({}));
+  const done=response=>response.accepted||response.hint===3;
+  ctx.root.innerHTML=`${header('Practice round')}<section class="paper game-stage stack"><div id="round-status"></div>
+    <div id="practice-question"></div><div class="row round-navigation"></div></section>`;
+  const stage=ctx.root.querySelector('#practice-question');
+  const status=ctx.root.querySelector('#round-status');
+  const nav=ctx.root.querySelector('.round-navigation');
+
+  function draw(focus=false) {
+    status.innerHTML=`<div class="lesson-label row"><strong>Question ${index+1} of ${questions.length}</strong>
+      <small>Week ${questions[index].week}</small></div>${meter(responses.filter(done).length,questions.length,'Round progress')}`;
+    nav.innerHTML=button('Previous question','secondary',index?'':'disabled')+
+      button('Skip question','secondary',done(responses[index])?'hidden':'');
+    nav.firstElementChild.onclick=()=>{index--;draw(true);};
+    nav.lastElementChild.onclick=advance;
+    mountQuestion(stage,questions[index],ctx,{
+      initial:responses[index],
+      remember:response=>{ responses[index]={...response}; nav.lastElementChild.hidden=done(response); },
+      label:index===questions.length-1?'Finish round':'Next question',
+      next:advance,
+    });
+    if (focus) stage.querySelector('.question-prompt').focus();
   }
-  next();
+
+  function advance() {
+    if (index<questions.length-1) { index++;draw(true);return; }
+    const pending=responses.findIndex(response=>!done(response));
+    if (pending<0) { finish();return; }
+    nav.replaceChildren();
+    stage.innerHTML=`<div class="finish-card"><h2 tabindex="-1">Review unanswered questions</h2><div class="row">
+      ${button('Review questions','primary','data-pending')}
+      ${button('Finish with unanswered questions','secondary','data-finish')}</div></div>`;
+    stage.querySelector('h2').focus();
+    stage.querySelector('[data-pending]').onclick=()=>{index=pending;draw(true);};
+    stage.querySelector('[data-finish]').onclick=finish;
+  }
+
+  function finish() {
+    const score=responses.filter(item=>item.accepted&&item.attempts===1&&!item.hint).length;
+    nav.replaceChildren();
+    status.innerHTML=meter(questions.length,questions.length,'Round complete');
+    stage.innerHTML=`<div class="finish-card"><h2 tabindex="-1">Round complete</h2>
+      <p>${score} of ${questions.length} solved on the first try.</p>${link('Back to practice','practice','primary')}</div>`;
+    stage.querySelector('h2').focus();
+  }
+  draw();
 }
