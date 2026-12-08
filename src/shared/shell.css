@@ -1,0 +1,29 @@
+#app { min-height:100vh; }
+.site-header { background:var(--paper); border-bottom:1px solid var(--line); }
+.header-inner { display:flex; align-items:center; gap:1.45rem; max-width:1240px; margin:auto; padding:.72rem clamp(.85rem,3vw,1.8rem); }
+.brand { color:var(--ink); display:inline-flex; align-items:center; gap:.55rem; font-weight:850; letter-spacing:-.045em; white-space:nowrap; }
+.brand-mark { color:var(--accent); display:grid; place-items:center; width:1.9rem; height:1.9rem; background:var(--selected); border-radius:.58rem; }
+.global-nav,.course-nav { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem; }
+.global-nav a,.course-nav a { padding:.43rem .61rem; font-size:.84rem; color:var(--soft); border-radius:.48rem; font-weight:720; white-space:nowrap; }
+.global-nav a:hover,.global-nav a[aria-current],.course-nav a:hover,.course-nav a[aria-current] { color:var(--accent); background:var(--selected); }
+#sound-toggle { margin-left:auto; }
+.icon-button { display:grid; place-items:center; min-width:2.25rem; height:2.25rem; border:1px solid var(--line); border-radius:.55rem; background:var(--paper); color:var(--accent); }
+.icon-button:hover { background:var(--selected); }
+.course-nav { margin-bottom:1.15rem; padding-bottom:.55rem; border-bottom:1px solid var(--line); }
+#study-content { width:min(100%,1180px); margin:0 auto; padding:1.45rem clamp(.8rem,3vw,1.8rem) 3rem; }
+#study-content[aria-busy=true] { min-height:45vh; }
+.skip { position:fixed; top:.5rem; left:.5rem; z-index:20; clip-path:inset(50%); background:var(--paper); padding:.75rem; }
+.skip:focus { clip-path:none; }
+.page-heading h1 { letter-spacing:-.04em; }
+.paper { border-radius:.95rem; }
+.button { border-radius:.65rem; }
+.button:not(.primary) { border-color:var(--line); }
+@media(max-width:790px) {
+  .header-inner { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.35rem .5rem; }
+  .global-nav { grid-column:1/-1; grid-row:2; }
+}
+@media(max-width:520px) {
+  .global-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .global-nav a,.course-nav a { padding:.43rem .38rem; font-size:.78rem; }
+  .global-nav a { text-align:center; }
+}
