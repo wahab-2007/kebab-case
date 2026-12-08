@@ -19,6 +19,14 @@
   --syntax-method:#d7bdf9; --syntax-constant:#f5d79a; --syntax-comment:#ada9c5;
 }
 .q-code,.q-editor textarea,.q-editor-surface pre { font-size:var(--code-scale); }
+[data-orbit-theme] .ioop2 {
+  --planet-highlight:var(--accent);
+  --planet-mid:color-mix(in srgb, var(--accent) 36%, var(--paper));
+  --planet-shadow:var(--page);
+  --planet-rim:color-mix(in srgb, var(--accent) 38%, transparent);
+  --planet-halo:color-mix(in srgb, var(--accent) 28%, transparent);
+  --orbit-ring:color-mix(in srgb, var(--accent) 60%, transparent);
+}
 @scope (.ioop2) {
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

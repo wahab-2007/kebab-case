@@ -1,16 +1,19 @@
 import { defaultSettings, maxSaveSize, readImport } from './store.js';
 import { button, download, header } from './ui.js';
 import { courseLabels } from './progress.js';
+import { themeGroups } from './theme-presets.js';
 
 const fontSizes=[['standard','Standard'],['large','Large'],['larger','Larger']];
-const themes=[['cosy','Cosy pastel'],['space','Space'],['cream','Warm cream'],['matcha','Matcha'],['midnight','Midnight']];
 const shortcuts=[['Alt + 1','Home'],['Alt + 2','IOOP2'],['Alt + 3','AF2'],['Alt + 4','Arcade'],['Alt + 5','Revision'],['Alt + 6','Collection'],['Alt + 7','Settings']];
 
 export function show(ctx) {
   const settings=ctx.store.data.settings;
-  const select=(key,label,choices)=>`<div class="field"><label for="setting-${key}">${label}</label><select id="setting-${key}" name="${key}">
-    ${choices.map(([value,name])=>`<option value="${value}" ${settings[key]===value?'selected':''}>${name}</option>`).join('')}
-    </select></div>`;
+  const options=(key,choices)=>choices.map(([value,name])=>
+    `<option value="${value}" ${settings[key]===value?'selected':''}>${name}</option>`).join('');
+  const select=(key,label,markup)=>`<div class="field"><label for="setting-${key}">${label}</label>
+    <select id="setting-${key}" name="${key}">${markup}</select></div>`;
+  const themes=[...themeGroups].map(([group,choices])=>
+    `<optgroup label="${group}">${options('theme',choices)}</optgroup>`).join('');
   const check=(key,label,id='')=>`<label class="row"><input type="checkbox" name="${key}" ${id?'id="'+id+'"':''} ${settings[key]?'checked':''}> ${label}</label>`;
   const slider=(key,label)=>`<div class="field">
     <div class="range-heading"><label for="volume-${key}">${label}</label><output for="volume-${key}">${Math.round(settings[key]*100)}%</output></div>
@@ -21,9 +24,9 @@ export function show(ctx) {
       <section class="paper stack" aria-label="Sound"><h2>Sound</h2>${check('mute','Mute all sounds','mute-sounds')}
         ${slider('ui','Interface volume')}${slider('game','Gameplay volume')}</section>
       <section class="paper stack" aria-label="Display"><h2>Appearance</h2>
-        <div class="form-grid">${select('theme','Theme',themes)}${select('font','Text size',fontSizes)}
-        ${select('code','Editor text size',fontSizes)}${select('math','Maths size',fontSizes)}
-        ${select('animation','Animations',[['subtle','Subtle'],['off','Off']])}</div>
+        <div class="form-grid">${select('theme','Theme',themes)}${select('font','Text size',options('font',fontSizes))}
+        ${select('code','Editor text size',options('code',fontSizes))}${select('math','Maths size',options('math',fontSizes))}
+        ${select('animation','Animations',options('animation',[['subtle','Subtle'],['off','Off']]))}</div>
         ${check('motion','Reduce motion')}${check('shortcuts','Keyboard navigation shortcuts')}
         <details class="card"><summary>Keyboard shortcuts</summary><div><dl class="shortcut-list">${shortcuts.map(([key,section])=>`<div><dt><kbd>${key}</kbd></dt><dd>${section}</dd></div>`).join('')}</dl></div></details>
       </section>

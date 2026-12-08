@@ -21,8 +21,8 @@
 .af2-art span { position:relative; width:3.78rem; aspect-ratio:1; border:2px solid currentColor; background:#dceecb; border-radius:50%; box-shadow:inset -.6rem -.4rem 0 #a6cfaa; }
 .af2-art span::after { content:""; position:absolute; width:165%; height:37%; border-radius:50%; border:2px solid currentColor; left:-33%; top:29%; transform:rotate(-29deg); }
 .af2-art i { position:absolute; width:.95rem; aspect-ratio:1; border-radius:50%; border:1.5px solid currentColor; background:#f8dfae; left:17%; top:22%; }
-[data-theme=midnight] .ioop2-art,[data-theme=space] .ioop2-art { color:#cfbaef; }
-[data-theme=midnight] .af2-art,[data-theme=space] .af2-art { color:#b6d8ca; }
+:is([data-theme=midnight],[data-theme=space]) .ioop2-art { color:#cfbaef; }
+:is([data-theme=midnight],[data-theme=space]) .af2-art { color:#b6d8ca; }
 .study-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; margin:1rem 0; }
 .study-stats dt { color:var(--soft); font-size:.76rem; }
 .study-stats dd { margin:0; font-size:1.04rem; font-weight:790; }
@@ -52,3 +52,4 @@
   .course-card-heading { padding-inline:1rem; grid-template-columns:minmax(0,1fr) 6.75rem; }
   .course-card-content { padding-inline:1rem; }
 }
+[data-orbit-theme] :is(.ioop2-art,.af2-art) { color:var(--accent); }

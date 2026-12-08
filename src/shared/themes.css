@@ -42,7 +42,7 @@
   --ink:#263628; --soft:#526250; --line:#c6d5c0; --edge:#869c80; --accent:#355f45;
   --action:#365e48; --action-hover:#264d37; --space-tint:#dfddee; --matcha-tint:#d4e9c8;
 }
-:root:is([data-theme=space],[data-theme=midnight]) {
+:root:is([data-theme=space],[data-theme=midnight],[data-orbit-theme]) {
   color-scheme: dark;
   --page:#111526; --paper:#1c2136; --field:#171c30; --surface:#252e47; --selected:#323c5d;
   --ink:#f0ecf8; --soft:#c0bad4; --line:#3a4361; --edge:#717c9d; --accent:#c6b7ff;
@@ -55,6 +55,17 @@
   --page:#10161b; --paper:#1a242d; --field:#131c25; --surface:#222f3a; --selected:#2c4053;
   --line:#3c4b56; --ink:#e9f1fc; --soft:#b4c4d5; --edge:#758798; --accent:#a5d9fa;
   --action:#346083; --action-hover:#3d7094; --space-tint:#2c405b; --matcha-tint:#294b41; --sun-tint:#563c40;
+}
+:root[data-orbit-theme] {
+  --field: color-mix(in srgb, var(--page) 60%, var(--paper));
+  --surface: color-mix(in srgb, var(--paper) 94%, var(--ink));
+  --selected: color-mix(in srgb, var(--paper) 85%, var(--accent));
+  --line: color-mix(in srgb, var(--paper) 78%, var(--soft));
+  --edge: color-mix(in srgb, var(--paper) 52%, var(--soft));
+  --action-hover: color-mix(in srgb, var(--action) 87%, black);
+  --space-tint: color-mix(in srgb, var(--paper) 76%, var(--accent));
+  --matcha-tint: color-mix(in srgb, var(--paper) 86%, var(--accent));
+  --sun-tint: color-mix(in srgb, var(--paper) 80%, var(--action));
 }
 :root[data-font=large] { font-size:18px; }
 :root[data-font=larger] { font-size:20px; }

@@ -1,5 +1,6 @@
 import { fresh as freshAf2, decodeSave as decodeAf2, today, unlock } from '../af2/state.js';
 import { achievementIds, javaStickers } from './achievements.js';
+import { themeIds } from './theme-presets.js';
 import { freshSave as freshJava, importSave as decodeJava } from '../ioop2/systems/save.js';
 
 export const SAVE_KEY = 'kebab-case.v1';
@@ -24,7 +25,7 @@ function preferences(raw) {
   for (const name of ['mute','motion','shortcuts']) if (typeof raw?.[name]==='boolean') settings[name] = raw[name];
   for (const name of ['font','code','math']) settings[name] = among(raw?.[name],['standard','large','larger'],'standard');
   settings.animation = among(raw?.animation,['subtle','off'],'subtle');
-  settings.theme = among(raw?.theme,['cosy','space','cream','matcha','midnight'],'cosy');
+  if (themeIds.has(raw?.theme)) settings.theme = raw.theme;
   return settings;
 }
 

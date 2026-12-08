@@ -6,6 +6,7 @@ import { join, resolve, extname, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import { runExerciseBrowserChecks } from './ioop2/browser-exercises.mjs';
+import { themeGroups } from '../src/shared/theme-presets.js';
 
 const base='/kebab-case/';
 const directory=resolve('dist');
@@ -196,7 +197,22 @@ try {
   assert.equal(await page.getByRole('combobox',{name:/sound/i}).count(),0);
   const volume=page.getByRole('slider',{name:'Interface volume',exact:true});
   await volume.fill('0.27');
-  await page.getByLabel('Theme',{exact:true}).selectOption('midnight');
+  const theme=page.getByLabel('Theme',{exact:true});
+  for (const [group,presets] of themeGroups) {
+    if (!group.startsWith('Java Orbit')) continue;
+    for (const [id] of presets) {
+      await theme.selectOption(id);
+      assert.equal(await page.locator('html').getAttribute('data-theme'),id);
+      assert.equal(await page.locator('html').getAttribute('data-orbit-theme'),'');
+    }
+  }
+  await theme.selectOption('deep-orbit');
+  await page.reload();
+  assert.equal(await theme.inputValue(),'deep-orbit');
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--page').trim()),'#080e20');
+  await theme.selectOption('cosy');
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--page').trim()),'#f4efe9');
+  await theme.selectOption('midnight');
   await page.reload();
   assert.equal(await page.getByLabel('Theme',{exact:true}).inputValue(),'midnight');
   assert.equal(await volume.inputValue(),'0.27');

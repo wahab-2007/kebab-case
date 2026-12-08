@@ -4,6 +4,7 @@ import './shared/components.css';
 import './shared/shell.css';
 import './shared/home.css';
 import { makeAudio } from './shared/audio.js';
+import { applyOrbitPalette } from './shared/theme-presets.js';
 import { createStore, award, touchStudy, totalXp } from './shared/store.js';
 import { icon } from './shared/ui.js';
 import { nextLevel } from './shared/progress.js';
@@ -54,6 +55,7 @@ function apply() {
     theme:settings.theme,font:settings.font,code:settings.code,math:settings.math,
     animation:settings.animation,motion:settings.motion?'reduced':'full',
   });
+  applyOrbitPalette(document.documentElement,settings.theme);
   document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
   muteButton.innerHTML=icon(settings.mute?'mute':'volume',19);
   muteButton.setAttribute('aria-label',settings.mute?'Unmute sound':'Mute sound');

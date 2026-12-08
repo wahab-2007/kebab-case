@@ -23,6 +23,15 @@ try {
         return getComputedStyle(heading).fontFamily.includes(family) && faces.some(face=>face.status==='loaded');
       });
       assert.ok(fontLoaded,'The deployed homepage uses the bundled Java Orbit font');
+      await page.getByRole('link',{name:'Settings',exact:true}).click();
+      const theme=page.getByLabel('Theme',{exact:true});
+      await theme.waitFor();
+      assert.equal(await theme.locator('optgroup[label^="Java Orbit"] option').count(),21);
+      await theme.selectOption('deep-orbit');
+      await page.reload({waitUntil:'domcontentloaded',timeout:12000});
+      assert.equal(await theme.inputValue(),'deep-orbit');
+      assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--page').trim()),'#080e20');
+      await page.getByRole('link',{name:'Home',exact:true}).click();
       await page.getByRole('link',{name:'Start IOOP2',exact:true}).click();
       await page.getByRole('heading',{name:'What a program does',level:1,exact:true}).waitFor({timeout:6000});
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
