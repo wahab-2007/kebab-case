@@ -1,0 +1,49 @@
+name: Verify kebab-case
+on:
+  push:
+    branches: [codex, release]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run audit -- --history
+      - run: npm test
+      - run: npm run test:content
+      - run: npm run test:java
+      - run: npm run build
+      - run: npm run audit -- --build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+        env:
+          KEBAB_BUNDLED_CHROMIUM: '1'
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: kebab-browser-review
+          path: test-results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v5
+        with:
+          name: kebab-static-build
+          path: dist/
+          if-no-files-found: error
