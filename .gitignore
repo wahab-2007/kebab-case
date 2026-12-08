@@ -1,0 +1,16 @@
+node_modules/
+dist/
+test-results/
+.env
+.env.*
+attachments/
+*.zip
+*.7z
+*.pdf
+*.ppt*
+*.doc*
+*.wav
+*.ogg
+*.mp3
+*.m4a
+*.flac
