@@ -35,7 +35,7 @@ npm run test:browser
 
 ## GitHub Pages
 
-The static build uses relative assets and hash navigation and is intended for [GitHub Pages](https://wahab-2007.github.io/kebab-case/). The development branch is `codex`. The Pages workflow can deploy an approved `release` branch after the audit passes and the repository’s Pages source is set to GitHub Actions. Development pushes validate and build the site.
+The static build uses relative assets and hash navigation and is intended for [GitHub Pages](https://wahab-2007.github.io/kebab-case/). Pushes to `main` run the verification workflow, audit the production build, and publish the verified artifact when the repository’s Pages source is set to GitHub Actions. A maintainer can rerun **Deploy kebab-case Pages** using **Run workflow** on `main`.
 
 ## Acknowledgements
 

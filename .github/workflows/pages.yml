@@ -1,7 +1,7 @@
 name: Deploy kebab-case Pages
 on:
   push:
-    branches: [release]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,33 +12,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: github.ref == 'refs/heads/release'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: npm run audit -- --build --history
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify.yml
+
   deploy:
-    needs: build
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: kebab-static-build
+          path: dist
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
       - id: publish
         uses: actions/deploy-pages@v4
