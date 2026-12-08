@@ -434,3 +434,7 @@ pre.q-code {
     visibility: hidden;
   }
 }
+.q-bracket-match { background:#8268a3; color:#fff; border-radius:2px; }
+.q-editor-tools { flex-wrap:wrap; justify-content:flex-start; }
+.q-editor-tools [aria-pressed=true] { border-color:var(--accent); background:var(--selected); }
+.q-code pre,.q-editor textarea,.q-editor-surface pre,.q-code .q-gutter { font-size:var(--code-scale); }

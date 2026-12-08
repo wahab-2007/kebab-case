@@ -360,7 +360,7 @@ export function mountExercise(container, exercise, {
   } else if (exercise.type === 'match') {
     input.append(matchPairs(exercise, answer, update, prose));
   } else if (exercise.type === 'fix') {
-    input.append(createCodeEditor({ value: answer, onInput: update }));
+    input.append(createCodeEditor({ value: answer, starter:exercise.code, onInput: update }));
   } else if (exercise.type === 'output') {
     const label = element('label', 'q-field', 'Exact program output');
     const text = element('textarea', 'q-output');

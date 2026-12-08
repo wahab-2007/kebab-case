@@ -18,21 +18,25 @@ function colour(token, trailing) {
   return '';
 }
 
-export function appendJava(node, source) {
+export function appendJava(node, source, match = []) {
   const tokens = tokenizeJava(source);
+  let offset = 0;
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     let trailing = index + 1;
     while (trailing < tokens.length && /^\s+$/.test(tokens[trailing])) trailing++;
     const tint = colour(token, tokens[trailing] ?? '');
-    if (tint) {
+    const bracket = match.includes(offset);
+    if (tint || bracket) {
       const span = document.createElement('span');
-      span.className = `q-token-${tint}`;
+      if (tint) span.className = `q-token-${tint}`;
+      if (bracket) span.classList.add('q-bracket-match');
       span.textContent = token;
       node.append(span);
     } else {
       node.append(token);
     }
+    offset += token.length;
   }
   return node;
 }
@@ -60,7 +64,27 @@ export function createCodeBlock(source, { numbers = true } = {}) {
   return box;
 }
 
-export function createCodeEditor({ value, onInput, label = 'Edit Java code' }) {
+export function matchingBrackets(source, caret) {
+  const pairs={'(':')','[':']','{':'}'};
+  const stack=[];
+  const matches=new Map();
+  let offset=0;
+  for (const token of tokenizeJava(source)) {
+    if (Object.hasOwn(pairs,token)) stack.push([token,offset]);
+    else if (token===')' || token===']' || token==='}') {
+      const open=stack.pop();
+      if (open && pairs[open[0]]===token) {
+        matches.set(open[1],offset);
+        matches.set(offset,open[1]);
+      } else stack.length=0;
+    }
+    offset+=token.length;
+  }
+  const nearest=matches.has(caret-1)?caret-1:caret;
+  return matches.has(nearest)?[nearest,matches.get(nearest)]:[];
+}
+
+export function createCodeEditor({ value, starter=value, onInput, label = 'Edit Java code' }) {
   const widget = document.createElement('div');
   widget.className = 'q-editor';
   const box = document.createElement('div');
@@ -87,14 +111,18 @@ export function createCodeEditor({ value, onInput, label = 'Edit Java code' }) {
     preview.scrollLeft = textarea.scrollLeft;
   }
 
+  let tabIndents=false;
+
   function render() {
     gutter.textContent = lineNumbers(textarea.value) + '\n';
     preview.replaceChildren();
-    appendJava(preview, textarea.value + '\n');
+    appendJava(preview, textarea.value + '\n', matchingBrackets(textarea.value,textarea.selectionStart));
     syncScroll();
   }
 
   textarea.addEventListener('scroll', syncScroll, { passive: true });
+  textarea.addEventListener('click',render);
+  textarea.addEventListener('keyup',render);
   textarea.addEventListener('input', () => {
     render();
     onInput(textarea.value);
@@ -109,8 +137,9 @@ export function createCodeEditor({ value, onInput, label = 'Edit Java code' }) {
   }
 
   textarea.addEventListener('keydown', event => {
+    if (event.key==='Escape' && tabIndents) { tabIndents=false; tab.setAttribute('aria-pressed','false'); return; }
     if (event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === ']' && event.altKey) {
+    if ((event.key==='Tab' && tabIndents) || (event.key===']' && event.altKey)) {
       event.preventDefault();
       insert('    ');
     } else if (event.key === 'Enter' && !event.altKey && textarea.selectionStart === textarea.selectionEnd) {
@@ -135,7 +164,31 @@ export function createCodeEditor({ value, onInput, label = 'Edit Java code' }) {
   indent.textContent = 'Indent';
   indent.setAttribute('aria-keyshortcuts', 'Alt+]');
   indent.addEventListener('click', () => insert('    '));
-  tools.append(note, indent);
+  const tool=(caption,handler)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='q-minor';
+    button.textContent=caption;
+    button.onclick=handler;
+    return button;
+  };
+  const tab=tool('Tab indents',()=>{
+    tabIndents=!tabIndents;
+    tab.setAttribute('aria-pressed',String(tabIndents));
+    note.textContent=tabIndents?'Press Esc to restore Tab navigation.':'Curated answer check · code stays on this device';
+  });
+  tab.setAttribute('aria-pressed','false');
+  const copy=tool('Copy code',async()=>{
+    try { await navigator.clipboard.writeText(textarea.value); note.textContent='Code copied.'; }
+    catch { textarea.focus(); textarea.select(); note.textContent='Code selected. Use your device’s copy shortcut.'; }
+  });
+  const reset=tool('Reset code',()=>{
+    textarea.focus();
+    textarea.select();
+    insert(starter);
+  });
+  note.setAttribute('role','status');
+  tools.append(note, indent,tab,copy,reset);
   widget.append(box, tools);
   render();
   return widget;
