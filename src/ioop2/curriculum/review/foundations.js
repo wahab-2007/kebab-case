@@ -1,0 +1,28 @@
+import { review } from './choice.js';
+
+export const foundations = [
+  review('w0-04','After int stamps = 4; int saved = stamps; stamps = 7; what does System.out.println(saved); print?',
+    ['7','4','11','The program cannot compile'],1,
+    'Track saved at the moment it is assigned.',
+    'Assignment copies the current primitive value. The later assignment changes stamps only, so saved still contains 4.'),
+  review('w0-09','A program prints the total twice because println appears both inside a loop and immediately after it. Which change prints just the final total?',
+    ['Change both calls to print','Reset the total after every pass','Keep the print inside the loop only','Keep the print after the loop only'],3,
+    'Find where all the additions have finished.',
+    'The statement after the loop runs once after all iterations. print changes line breaks, but it does not change when or how often an instruction runs.'),
+  review('w1-06','When name is null, how does Java evaluate name != null && name.length() > 0?',
+    ['It evaluates to false without calling length()','It calls length() and throws NullPointerException','It evaluates to true because the first test handles null','It fails to compile because && requires integers'],0,
+    'For &&, a false left side settles the result.',
+    'Java short-circuits &&. The left test is false, so Java never dereferences name. Reversing the two operands would remove the protection.'),
+  review('w1-12','You need to update every element in int[] values. Which counted-loop condition visits exactly the valid indexes starting at 0?',
+    ['i <= values.length','i < values.length - 1','i < values.length','i < values.length + 1'],2,
+    'The length is the number of entries. The last index is one less.',
+    'With i starting at 0 and increasing by one, the strict upper bound includes the final valid index while stopping before values[values.length]. It also works for an empty array.'),
+  review('w2-05','A method receives Box b and runs b.count = 8; b = new Box();. Which change is visible through the caller’s original reference?',
+    ['Only assigning the parameter to a new Box','Only setting count to 8','Both changes replace the original Box','Neither change is visible outside the method'],1,
+    'The parameter starts as a copy of a reference to the same object.',
+    'The field write affects the shared Box. Reassigning b changes the local parameter only. Java passes the reference value by value.'),
+  review('w2-09','A Ticket object must never have a negative number of remaining uses. Where should this rule be enforced?',
+    ['Only in the label showing the number','Only when saving a Ticket to disk','Only in the first caller that constructs a Ticket','Where the Ticket is constructed and in every method that can change the value'],3,
+    'An invariant has to survive every route that can change the state.',
+    'Validate the starting value and keep the field private. Check each mutation inside Ticket so future callers cannot accidentally create an invalid state.'),
+];

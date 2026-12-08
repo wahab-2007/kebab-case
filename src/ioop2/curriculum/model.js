@@ -1,12 +1,13 @@
-export function createCurriculum(lessons, challengeBank = {}, practice = {}, walkthroughs = {}) {
+export function createCurriculum(lessons, challengeBank = {}, practice = {}, walkthroughs = {}, reviewQuestions = {}) {
   const ordered = lessons.toSorted((a, b) => a.week - b.week || a.id.localeCompare(b.id)).map(lesson => {
     const position = Number(lesson.id.split('-')[1]);
     const applied = practice[lesson.id];
+    const review = reviewQuestions[lesson.id];
     return {
       ...lesson,
       walkthrough: walkthroughs[lesson.id] ?? lesson.steps,
       practiceDetail: applied?.detail,
-      exercises: [...lesson.exercises, ...(applied?.exercises ?? [])],
+      exercises: [...lesson.exercises, ...(applied?.exercises ?? []), ...(review ? [review] : [])],
       difficulty: position < 5 ? 'foundation' : position < 9 ? 'application' : 'consolidation',
     };
   });
