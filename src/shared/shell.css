@@ -27,3 +27,8 @@
   .global-nav a,.course-nav a { padding:.43rem .38rem; font-size:.78rem; }
   .global-nav a { text-align:center; }
 }
+.shortcut-list { display:grid; gap:.5rem; margin:0; }
+.shortcut-list div { display:grid; grid-template-columns:6rem 1fr; }
+.shortcut-list dd { margin:0; }
+#confirm-save { color:var(--ink); width:min(30rem,calc(100% - 2rem)); }
+#confirm-save::backdrop { background:#27233878; }
