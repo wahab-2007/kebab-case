@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const url='https://wahab-2007.github.io/kebab-case/';
+const browser=await chromium.launch();
+let problem;
+
+try {
+  for (let attempt=0;attempt<8;attempt++) {
+    const page=await browser.newPage();
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('response',response=>{
+      if (response.url().startsWith(url) && response.status()>=400) errors.push(response.status()+' '+response.url());
+    });
+    try {
+      const home=await page.goto(url,{waitUntil:'domcontentloaded',timeout:12000});
+      assert.equal(home?.status(),200);
+      await page.getByRole('heading',{name:'Study',level:1,exact:true}).waitFor({timeout:6000});
+      await page.getByRole('link',{name:'Start IOOP2',exact:true}).click();
+      await page.getByRole('heading',{name:'What a program does',level:1,exact:true}).waitFor({timeout:6000});
+      const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
+      if (af2) assert.equal(af2.status(),200);
+      await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
+      await page.reload({waitUntil:'domcontentloaded',timeout:12000});
+      await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
+      assert.deepEqual(errors,[]);
+      console.log('Live GitHub Pages served the home screen and both lesson routes. The AF2 deep link survived a reload.');
+      problem=undefined;
+      break;
+    } catch (error) {
+      problem=error;
+    } finally {
+      await page.close();
+    }
+    await new Promise(resolve=>setTimeout(resolve,7000));
+  }
+  if (problem) throw problem;
+} finally {
+  await browser.close();
+}
