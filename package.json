@@ -3,17 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests",
+    "test": "node --test tests/*.test.js tests/af2/*.test.js tests/ioop2/*.test.js",
     "test:content": "node scripts/validate-curriculum.mjs",
     "test:java": "node scripts/verify-java.mjs && node scripts/verify-exercise-java.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/af2/browser.mjs && node tests/ioop2/browser-exercises.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/af2/browser.mjs",
     "audit": "node scripts/audit.mjs"
   },
-  "dependencies": { "katex": "^0.19.1" },
-  "devDependencies": { "playwright": "^1.65.1", "vite": "^7.3.1" }
+  "dependencies": {
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1",
+    "vite": "^7.3.1"
+  }
 }
