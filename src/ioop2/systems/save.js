@@ -26,6 +26,7 @@ export function freshSave() {
     exams: [],
     assessment: null,
     seen: [],
+    correctedIds: [],
     settings: {
       master: 0.65, music: 0.3, sfx: 0.6, ambience: 0.35, mute: false,
       reducedMotion: false, contrast: false, textSize: 'normal',
@@ -109,6 +110,7 @@ export function importSave(text) {
   save.settings.theme = typeof raw.settings.theme === 'string' ? raw.settings.theme.slice(0,40) : 'astro';
   save.assessment = record(raw.assessment) ? sanitiseJson(raw.assessment) : null;
   save.seen = safeIds(raw.seen);
+  save.correctedIds = safeIds(raw.correctedIds);
   for (const metric of ['sessions', 'studyMs', 'answers', 'correct', 'firstAnswers', 'firstCorrect', 'reviews']) {
     save.stats[metric] = count(raw.stats?.[metric]);
   }

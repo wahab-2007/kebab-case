@@ -14,7 +14,7 @@ const dateKey = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test
 export function fresh() {
   return {
     version: 1, settings: {},
-    xp: 0, corrected: 0, stats: { total: 0, correct: 0 }, lessons: {}, marks: {}, mistakes: {},
+    xp: 0, corrected: 0, correctedIds: [], stats: { total: 0, correct: 0 }, lessons: {}, marks: {}, mistakes: {},
     bookmarks: [], days: [], bests: {}, recent: [], current: '1-1', drafts: {}, exam: null, exams: [], quizzes: [], stickers: [],
   };
 }
@@ -41,6 +41,7 @@ export function decodeSave(input) {
   save.settings.sounds = raw.settings.sounds;
   save.xp = integer(raw.xp);
   save.corrected = integer(raw.corrected);
+  save.correctedIds = Array.isArray(raw.correctedIds) ? [...new Set(raw.correctedIds.filter(identifier))].slice(0,1200) : [];
   save.stats.total = integer(raw.stats?.total);
   save.stats.correct = Math.min(save.stats.total,integer(raw.stats?.correct));
   save.lessons = entries(raw.lessons, value => ({ at: stamp(value.at), score: integer(value.score,3) }), 100);
@@ -112,7 +113,11 @@ export function record(data, question, answer, correct, now = Date.now()) {
   if (correct) {
     data.stats.correct++;
     if (!before.correct) data.xp += before.tries ? 6 : 8;
-    if (data.mistakes[question.id] && before.streak === 0) data.corrected++;
+    if (data.mistakes[question.id] && !data.correctedIds.includes(question.id)) {
+      data.correctedIds.push(question.id);
+      data.corrected++;
+      data.xp += 6;
+    }
   } else {
     const previous = data.mistakes[question.id];
     data.mistakes[question.id] = { question, given: answer, at: now, count: (previous?.count ?? 0)+1 };
@@ -139,7 +144,7 @@ export function best(data, id, result) {
   const previous = data.bests[id];
   if (previous && previous.score >= result.score) return false;
   data.bests[id] = { ...result, at: Date.now() };
-  if (result.score) data.xp += Math.min(result.score,15);
+  if (result.score) data.xp += Math.max(0,Math.min(45,result.score)-Math.min(45,previous?.score??0));
   if (result.attempted) touch(data);
   return Boolean(result.score);
 }
