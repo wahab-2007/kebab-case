@@ -1,4 +1,5 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
+import './shared/study.css';
 import './shared/themes.css';
 import './shared/components.css';
 import './shared/shell.css';
