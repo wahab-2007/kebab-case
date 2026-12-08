@@ -9,11 +9,12 @@ import { cumulative, sample } from './curriculum/model.js';
 import { javaProseRenderer } from './exercises/inline-code.js';
 import {
   completeLesson, completeBoss,
-  recordMistake, reviewExercise, dueReviews, lessonStatus,
+  dueReviews, lessonStatus,
 } from './systems/save.js';
 import { escape } from '../shared/ui.js';
 import { showLab } from './lab.js';
 import { assessmentDraft, mountAssessment } from './assessment.js';
+import { recordJavaAnswer } from './progress.js';
 import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
 import { bindGlossary, glossaryMarkup, markGlossaryTerms, mountGlossaryTooltip } from './ui/glossary.js';
 
@@ -359,18 +360,7 @@ function sessionTools({ draft = () => {}, finish, mode = 'study' }) {
     sound: name => ctx.play(feedbackSounds[name] ?? name),
     bookmarked: id => save.bookmarks.includes(id), bookmark: bookChanged,
     onAnswer(exercise,correct,first,given) {
-      save.stats.answers++;
-      if (first) save.stats.firstAnswers++;
-      const previous=save.review[exercise.id];
-      if (correct) {
-        if (!save.seen.includes(exercise.id)) save.seen.push(exercise.id);
-        if (previous?.misses && previous.streak===0) ctx.store.data.activity.javaMistakesCorrected++;
-        save.stats.correct++;
-        if (first) save.stats.firstCorrect++;
-      }
-      if (!correct) recordMistake(save,exercise.id,exerciseIndex.get(exercise.id)?.lesson.concepts ?? [],Date.now(),given);
-      else if (mode==='revision' || previous) reviewExercise(save,exercise.id,true);
-      ctx.save({study:true});
+      recordJavaAnswer(ctx,exercise,exerciseIndex.get(exercise.id)?.lesson,correct,first,given,mode==='revision');
     },
   };
 }
