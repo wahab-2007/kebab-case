@@ -104,6 +104,7 @@ export function launchLearning({ lesson, questions, title, kind, delayed = false
 
     if (hint) hint.onclick = () => {
       data.hint = Math.min(3, data.hint + 1);
+      if (data.hint===3 && data.tries===0) ui.onAnswer(exercise,false,false,data.answer);
       ui.sound('page');
       ui.save(data);
       drawHint();

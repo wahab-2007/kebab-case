@@ -38,14 +38,13 @@ export function decodeSave(input) {
   const save = fresh();
   for (const name of ['mute','motion','large']) save.settings[name] = raw.settings[name] === true;
   for (const name of ['ui','game']) save.settings[name] = range(raw.settings[name],save.settings[name]);
-  save.settings.sounds = raw.settings.sounds;
   save.xp = integer(raw.xp);
   save.corrected = integer(raw.corrected);
   save.correctedIds = Array.isArray(raw.correctedIds) ? [...new Set(raw.correctedIds.filter(identifier))].slice(0,1200) : [];
   save.stats.total = integer(raw.stats?.total);
   save.stats.correct = Math.min(save.stats.total,integer(raw.stats?.correct));
   save.lessons = entries(raw.lessons, value => ({ at: stamp(value.at), score: integer(value.score,3) }), 100);
-  save.marks = entries(raw.marks, value => ({ tries: integer(value.tries), correct: integer(value.correct), streak: integer(value.streak,20), due: stamp(value.due) }));
+  save.marks = entries(raw.marks, value => ({ tries: integer(value.tries), correct: integer(value.correct), streak: integer(value.streak,20), due: stamp(value.due), at: stamp(value.at) }));
   save.mistakes = entries(raw.mistakes, value => ({ question: cleanQuestion(value.question), given: cleanAnswer(value.given),
     at: stamp(value.at), count: integer(value.count) }), 250);
   save.bests = entries(raw.bests, value => ({
@@ -124,7 +123,7 @@ export function record(data, question, answer, correct, now = Date.now()) {
     const keys = Object.keys(data.mistakes);
     if (keys.length > 250) delete data.mistakes[keys[0]];
   }
-  data.marks[question.id] = { tries: before.tries+1, correct: before.correct+Number(correct), streak: step,
+  data.marks[question.id] = { tries: before.tries+1, correct: before.correct+Number(correct), streak: step, at: now,
     due: now + (correct ? [0,1,3,7,10,14,21,30][step]*dayMs : 15*60_000) };
   touch(data,new Date(now));
 }

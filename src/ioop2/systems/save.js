@@ -93,6 +93,7 @@ export function importSave(text) {
     streak: count(value.streak, 100_000),
     misses: count(value.misses, 100_000),
     at: count(value.at, MAX_TIME),
+    attemptedAt: count(value.attemptedAt, MAX_TIME),
     given: sanitiseJson(value.given),
     concepts: safeConcepts(value.concepts),
   } : undefined);
@@ -159,6 +160,7 @@ export function recordMistake(save, exerciseId, concepts = [], now = Date.now(),
   save.review[exerciseId] = {
     due: now + 600_000,
     at: now,
+    attemptedAt: now,
     given: sanitiseJson(answer),
     interval: 0,
     streak: 0,
@@ -181,6 +183,7 @@ export function reviewExercise(save, exerciseId, success, now = Date.now()) {
     misses: previous?.misses ?? 0,
     concepts: previous?.concepts ?? [],
     at: previous?.at ?? 0,
+    attemptedAt: now,
     given: previous?.given ?? null,
   };
 }

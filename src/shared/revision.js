@@ -78,7 +78,7 @@ async function showNotebook(ctx) {
       const given=mistake.given;
       const format=course==='ioop2'?value=>formatAnswer(question,value):value=>answerText(question,value);
       return `<details class="card"><summary>${courseLabels[course]} · ${escape(question.prompt)}</summary>
-        <div class="stack"><small>${escape(topic)} · ${mistake.count??mistake.misses} missed · Last attempt ${stamp(row.at,'unknown')} · Review ${stamp(review?.due,'next session')}</small>
+        <div class="stack"><small>${escape(topic)} · ${mistake.count??mistake.misses} missed · Last attempt ${stamp(review?.attemptedAt||review?.at||row.at,'unknown')} · Review ${stamp(review?.due,'next session')}</small>
         <p><strong>Submitted</strong></p><pre class="answer-text">${escape(given===null||given===undefined?'No answer recorded':format(given))}</pre>
         <p><strong>Correct answer</strong></p><pre class="answer-text">${escape(format(question.answer))}</pre>
         <p>${escape(question.explanation)}</p><div>${button('Retry question','small',`data-notebook-retry="${index}"`)}</div></div></details>`;
