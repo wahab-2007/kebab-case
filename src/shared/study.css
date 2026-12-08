@@ -36,3 +36,7 @@
 [data-theme=cosy] .site-header .brand-mark {
   background: color-mix(in srgb, var(--space-tint) 80%, var(--paper));
 }
+.lesson-jump-links { display:none; }
+@media (max-width:560px) {
+  .lesson-jump-links { display:flex; margin-bottom:.8rem; }
+}

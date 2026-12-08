@@ -60,8 +60,12 @@ function openLesson(ctx,lessons,lesson) {
 
   ctx.root.innerHTML = `<a class="course-back" href="#af2/learn/${lesson.week}">${icon('back',15)} Week ${lesson.week}</a>
     ${header(lesson.title, '', `${topic.name} · Checkpoint ${lesson.index} of ${topic.length}`)}
+    <nav class="row lesson-jump-links" aria-label="Lesson sections">
+      ${button('Jump to explanation','small','data-pane="explanation"')}
+      ${button('Jump to practice','small','data-pane="practice"')}
+    </nav>
     <div class="layout-two lesson-layout">
-      <article class="paper lesson-paper" aria-label="Explanation"><h2>Explanation</h2><p class="lesson-copy">${escape(lesson.summary)}</p>
+      <article class="paper lesson-paper" aria-label="Explanation"><h2 id="explanation" tabindex="-1">Explanation</h2><p class="lesson-copy">${escape(lesson.summary)}</p>
         <div class="notation math"><strong>Notation</strong><p>${escape(lesson.notation)}</p></div>
         <h2>Worked example</h2><p class="worked math">${escape(lesson.example)}</p>
         <details class="card study-info"><summary>More info · ${escape(infoTitle)}</summary>
@@ -70,8 +74,15 @@ function openLesson(ctx,lessons,lesson) {
         <div class="row lesson-reference"><a href="${escape(lesson.source.url)}">${escape(lesson.source.label)} ${icon('arrow',13)}</a>
           ${[1,3,4,7,9,10].includes(lesson.week) ? link('Try in Maths Lab',`lab/${({1:'logic',3:'sets',4:'number',7:'number',9:'graph',10:'relation'})[lesson.week]}`,'small',false):''}</div>
       </article>
-      <section class="paper practice-paper" aria-label="Practice"><div id="lesson-meter"></div><div id="lesson-question"></div><div class="row lesson-question-nav" id="lesson-navigation"></div></section>
+      <section class="paper practice-paper" aria-label="Practice"><h2 id="practice" tabindex="-1">Practice</h2><div id="lesson-meter"></div><div id="lesson-question"></div><div class="row lesson-question-nav" id="lesson-navigation"></div></section>
     </div>`;
+  for (const control of ctx.root.querySelectorAll('[data-pane]')) {
+    control.onclick=()=>{
+      const target=ctx.root.querySelector('#'+control.dataset.pane);
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start'});
+    };
+  }
   const visual=ctx.root.querySelector('.lesson-visual');
   visual.addEventListener('toggle',()=>{
     if (visual.open && !visual.dataset.mounted) {

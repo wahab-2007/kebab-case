@@ -10,21 +10,44 @@ import { courseLabels } from './progress.js';
 
 export function mountRound(ctx,rows) {
   let index=0;
-  let score=0;
+  const responses=rows.map(()=>({}));
+  const done=item=>item.accepted||item.hint===3;
   let current;
   let active=true;
-  ctx.root.innerHTML=`${header('Revision round')}<section class="paper game-stage stack"><div data-review-status></div><div data-review-area></div></section>`;
+  ctx.root.innerHTML=`${header('Revision round')}<section class="paper game-stage stack"><div data-review-status></div><div data-review-area></div><div class="row round-navigation"></div></section>`;
   const status=ctx.root.querySelector('[data-review-status]');
   const area=ctx.root.querySelector('[data-review-area]');
+  const nav=ctx.root.querySelector('.round-navigation');
   ctx.cleanup(()=>{active=false; current?.destroy();});
 
-  function advance(first) {
+  function advance() {
     if (!active) return;
-    score+=Number(first);
-    index++;
+    if (index<rows.length-1) { move(index+1); return; }
+    const pending=responses.findIndex(response=>!done(response));
+    if (pending<0) { finish(); return; }
     current?.destroy();
     current=undefined;
-    if (index<rows.length) { draw(true); return; }
+    nav.replaceChildren();
+    area.innerHTML=`<section class="finish-card"><h2 tabindex="-1">Review unanswered questions</h2>
+      <div class="row">${button('Review questions','primary','data-review-pending')}
+      ${button('Finish with unanswered questions','secondary','data-finish-unanswered')}</div></section>`;
+    area.querySelector('h2').focus();
+    area.querySelector('[data-review-pending]').onclick=()=>move(pending);
+    area.querySelector('[data-finish-unanswered]').onclick=finish;
+  }
+
+  function move(position) {
+    current?.destroy();
+    current=undefined;
+    index=position;
+    draw(true);
+  }
+
+  function finish() {
+    current?.destroy();
+    current=undefined;
+    const score=responses.filter(item=>item.accepted&&item.attempts===1&&!item.hint).length;
+    nav.replaceChildren();
     active=false;
     status.replaceChildren();
     area.className='finish-card';
@@ -36,11 +59,18 @@ export function mountRound(ctx,rows) {
 
   function draw(focus=false) {
     const row=rows[index];
+    const response=responses[index];
     status.innerHTML=`<div class="lesson-label row"><strong>Question ${index+1} of ${rows.length}</strong>
-      <small>${courseLabels[row.course]} · ${escape(row.topic)}</small></div>${meter(index,rows.length,'Revision progress')}`;
+      <small>${courseLabels[row.course]} · ${escape(row.topic)}</small></div>${meter(responses.filter(done).length,rows.length,'Revision progress')}`;
+    nav.innerHTML=button('Previous question','secondary',index?'':'disabled')+
+      button('Skip question','secondary',done(response)?'hidden':'');
+    nav.firstElementChild.onclick=()=>move(index-1);
+    const skip=nav.lastElementChild;
+    skip.onclick=advance;
     area.className=row.course==='ioop2'?'mixed-java':'';
     if (row.course==='af2') {
       mountQuestion(area,row.question,af2Context(ctx,'practice',[]),{
+        initial:response, remember:state=>{Object.assign(response,state);skip.hidden=done(response);},
         label:index===rows.length-1?'Finish revision':'Next question',next:advance,
       });
     } else {
@@ -51,34 +81,41 @@ export function mountRound(ctx,rows) {
       const next=area.querySelector('[data-review-next]');
       if (index===rows.length-1) next.textContent='Finish revision';
       const solution=area.querySelector('[data-review-solution]');
-      let attempts=0;
-      let clean=false;
-      let answered=false;
-      let revealed=false;
-      let given;
+      next.disabled=!done(response);
       current=mountExercise(area.querySelector('[data-java-review]'),row.question,{
-        onAnswer:value=>{given=value;},
+        initialAnswer:response.given,
+        onAnswer:value=>{
+          response.given=value;
+          response.accepted=false;
+          next.disabled=!done(response);
+          skip.hidden=done(response);
+        },
         onCheck(result) {
-          if (answered) return;
-          attempts++;
-          recordJavaAnswer(ctx,row.question,row.lesson,result.correct,attempts===1&&!revealed,given,true);
+          if (response.accepted) return;
+          response.attempts=(response.attempts??0)+1;
+          response.accepted=result.correct;
+          recordJavaAnswer(ctx,row.question,row.lesson,result.correct,response.attempts===1&&!response.hint,response.given,true);
           ctx.play(result.correct?'correct':'wrong');
           if (result.correct) {
-            answered=true;
-            clean=attempts===1&&!revealed;
+            skip.hidden=true;
             next.disabled=false;
             next.focus();
           }
         },
       });
-      next.onclick=()=>advance(clean);
-      solution.onclick=()=>{
-        if (!attempts) recordJavaAnswer(ctx,row.question,row.lesson,false,false,given,true);
-        revealed=true;
+      next.onclick=advance;
+      function showSolution() {
         area.querySelector('[data-java-solution]').innerHTML=`<div class="feedback hint"><strong>Worked solution</strong>
           <pre>${escape(formatAnswer(row.question))}</pre><p>${escape(row.question.explanation)}</p></div>`;
         next.disabled=false;
         solution.disabled=true;
+        skip.hidden=true;
+      }
+      if (response.hint===3) showSolution();
+      solution.onclick=()=>{
+        if (!response.attempts) recordJavaAnswer(ctx,row.question,row.lesson,false,false,response.given,true);
+        response.hint=3;
+        showSolution();
       };
       const bookmark=area.querySelector('[data-review-bookmark]');
       bookmark.onclick=()=>{
