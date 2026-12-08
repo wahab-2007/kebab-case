@@ -244,3 +244,9 @@ kbd { padding:.08rem .28rem; border:1px solid var(--line); border-radius:4px; co
 #save-status:empty { display:none; }
 .button.true:hover:not(:disabled) { background:var(--green-surface); }
 .button.false:hover:not(:disabled) { background:var(--red-surface); }
+
+.reference-search { max-width:28rem; margin-bottom:1rem; }
+.reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.85rem; align-items:start; }
+.reference-grid h2 { margin:0; }
+.math { font-size:var(--math-scale); }
+.katex { font-size:calc(1.16 * var(--math-scale)); }
