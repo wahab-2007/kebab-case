@@ -250,3 +250,5 @@ kbd { padding:.08rem .28rem; border:1px solid var(--line); border-radius:4px; co
 .reference-grid h2 { margin:0; }
 .math { font-size:var(--math-scale); }
 .katex { font-size:calc(1.16 * var(--math-scale)); }
+.answer-text { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--field); border-radius:.5rem; padding:.65rem; margin:0; }
+.review-actions { margin-top:1rem; }
