@@ -15,6 +15,11 @@ const stamp=(value,fallback)=>value?new Date(value).toLocaleDateString('en-GB'):
 export async function show(ctx) {
   const scope=ctx.parts[0];
   if (scope==='mistakes') return showNotebook(ctx);
+  if (scope==='mastery') {
+    const {showMastery}=await import('./mastery.js');
+    if (ctx.current()) return showMastery(ctx);
+    return;
+  }
   const due=dueCounts(ctx.store.data);
   ctx.root.innerHTML=`${header('Revision')}<div class="layout-two">
     <section class="paper"><h2>Build a revision round</h2><form class="stack">
@@ -33,7 +38,7 @@ export async function show(ctx) {
     </form></section>
     <section class="paper stack"><h2>Study queue</h2><p>${due.ioop2} Java questions and ${due.af2} AF2 questions due.</p>
       <div class="row">${link('Mistake notebook','revision/mistakes','secondary',false)}${link('Java practice','ioop2/revision','small',false)}
-      ${link('AF2 practice','af2/practice','small',false)}</div></section>
+      ${link('AF2 practice','af2/practice','small',false)}${link('Topic mastery','revision/mastery','small',false)}</div></section>
     </div>`;
   const form=ctx.root.querySelector('form');
   const feedback=ctx.root.querySelector('[data-review-feedback]');
