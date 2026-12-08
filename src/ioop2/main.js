@@ -13,6 +13,7 @@ import {
 } from './systems/save.js';
 import { escape } from '../shared/ui.js';
 import { showLab } from './lab.js';
+import { assessmentDraft, mountAssessment } from './assessment.js';
 import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
 import { bindGlossary, glossaryMarkup, markGlossaryTerms, mountGlossaryTooltip } from './ui/glossary.js';
 
@@ -178,7 +179,11 @@ function open(view) {
   route(view);
   if (view === 'library') bindLibrary();
   if (view === 'glossary') bindGlossary(content);
-  if (view === 'exam') content.querySelector('form').onsubmit = setupExam;
+  if (view === 'exam') {
+    content.querySelector('form').onsubmit = setupExam;
+    const resume=content.querySelector('[data-resume-exam]');
+    if (resume) resume.onclick=()=>beginAssessment('exam','IOOP2 examination');
+  }
 }
 
 function startContinuous(id) {
@@ -252,32 +257,90 @@ function isDraft(draft, lesson) {
 }
 
 function startBoss(id) {
-  const final = id === 'final';
-  const week = Number(id.slice(-1));
-  const name = final ? 'Final assessment' : challengeName(week);
+  const final=id==='final';
+  const week=Number(id.slice(-1));
+  const name=final?'Final assessment':challengeName(week);
   cleanPanel();
-  showPanel(final ? 'IOOP2' : `Week ${week}`, name);
-  content.innerHTML = `<p class="intro">Score at least 70% to pass. In guided practice you can retry questions or ask for hints.</p>
-      <div class="grid-actions"><button class="button primary" id="boss-guided">Guided practice</button><button class="button" id="boss-exam">Exam conditions</button></div>`;
-  content.querySelector('#boss-guided').onclick = () => launch(false);
-  content.querySelector('#boss-exam').onclick = () => launch(true);
-  route('boss/' + id);
-
-  function launch(exam) {
+  showPanel(final?'IOOP2':`Week ${week}`,name);
+  content.innerHTML=`<p class="intro">Score at least 70% to pass. Use guided practice for hints or take an assessment with marking at the end.</p>
+    <form class="stack"><label class="field">Timer<select name="seconds"><option value="0">Untimed</option><option value="600">10 minutes</option>
+      <option value="1500">25 minutes</option><option value="2700">45 minutes</option></select></label>
+      <div class="grid-actions"><button class="button primary" type="button" id="boss-guided">Guided practice</button>
+      <button class="button" type="submit" id="boss-exam">${save.assessment?.key===id?'Resume assessment':'Exam conditions'}</button></div></form>`;
+  const pool=()=>final
+    ? weeks.flatMap(({week})=>[...cumulative(curriculum.inWeek(week),1),...sample(curriculum.challengeBank[week],2)])
+    : [...cumulative(curriculum.inWeek(week),6),...curriculum.challengeBank[week]];
+  function finish(summary) {
+    const passed=completeBoss(save,id,summary);
+    ctx.save({study:true});
+    ctx.play(passed?'lesson':'over');
+    complete(summary,passed?'Assessment passed':'Assessment results',passed?'Your result has been added to your progress.':
+      'Review your corrections before another attempt.',passed?nextObjective():{id,button:'Retry assessment'},true);
+  }
+  content.querySelector('#boss-guided').onclick=()=>{
     cleanPanel();
-    const pool = final
-      ? weeks.flatMap(({ week }) => [...cumulative(curriculum.inWeek(week), 1), ...sample(curriculum.challengeBank[week], 2)])
-      : [...cumulative(curriculum.inWeek(week), 6), ...curriculum.challengeBank[week]];
-    activeSession = launchLearning({
-      questions: pool, kind: final ? 'Cumulative assessment' : `Week ${week} assessment`, title: name, delayed: exam,
-      ui: sessionTools({ finish: summary => {
-        const passed = completeBoss(save, id, summary);
+    activeSession=launchLearning({questions:pool(),kind:final?'Cumulative assessment':`Week ${week} assessment`,title:name,
+      ui:sessionTools({finish})});
+  };
+  content.querySelector('form').onsubmit=event=>{
+    event.preventDefault();
+    beginAssessment(id,name,pool(),Number(new FormData(event.target).get('seconds')),finish);
+  };
+  route('boss/'+id);
+}
+
+function beginAssessment(key,title,questions,seconds,finish) {
+  const previous=save.assessment;
+  const resume=previous?.key===key && Array.isArray(previous.questions) && previous.questions.length>0 && previous.questions.length<=110;
+  let draft=resume?previous:null;
+  if (draft) {
+    questions=draft.questions.map(id=>exerciseIndex.get(id)?.exercise);
+    if (questions.some(item=>!item)) { say('This saved assessment uses questions that are no longer available.'); return; }
+    draft.position=Number.isInteger(draft.position)?draft.position:0;
+    draft.answers=questions.map((_,i)=>Array.isArray(draft.answers)?draft.answers[i]??null:null);
+    draft.flags=questions.map((_,i)=>draft.flags?.[i]===true);
+    draft.deadline=Number.isFinite(draft.deadline)&&draft.deadline>=0?draft.deadline:0;
+  }
+  if (!draft && previous) {
+    const confirm=document.createElement('dialog');
+    confirm.className='paper';
+    confirm.innerHTML='<form method="dialog" class="stack"><h2>Replace the unfinished assessment?</h2><p>You can cancel and resume the saved assessment instead.</p><div class="row"><button class="button" value="cancel">Cancel</button><button class="button primary" value="replace">Replace assessment</button></div></form>';
+    content.append(confirm);
+    confirm.onclose=()=>{
+      const replace=confirm.returnValue==='replace';
+      confirm.remove();
+      if (replace && ctx.current()) launch();
+    };
+    confirm.showModal();
+    return;
+  }
+  launch();
+
+  function launch() {
+    if (!draft) {
+      if (!questions?.length) { say('No questions are available for this assessment.'); return; }
+      draft=assessmentDraft(key,questions,seconds);
+    }
+    cleanPanel();
+    save.assessment=draft;
+    persist();
+    showPanel('Assessment',title,true);
+    const answer=sessionTools({}).onAnswer;
+    activeSession=mountAssessment(content,questions,draft,{
+      persist,onAnswer:answer,onFinish:summary=>{
+        save.assessment=null;
+        if (finish) { finish(summary); return; }
+        if (key!=='exam') {
+          const passed=completeBoss(save,key,summary);
+          ctx.save({study:true});
+          complete(summary,passed?'Assessment passed':'Assessment results','Review the marking below.',null,true);
+          return;
+        }
+        save.exams=[...save.exams,{score:summary.score,total:summary.total,at:Date.now()}].slice(-50);
         ctx.save({study:true});
-        ctx.play(passed?'lesson':'over');
-        complete(summary, passed ? 'Assessment passed' : 'Assessment results',
-          passed ? 'Your result has been added to your progress.' : 'Try the corrections below, then return for another attempt.',
-          passed ? nextObjective() : { id, button: 'Retry assessment' });
-      } }),
+        ctx.play('lesson');
+        complete(summary,'Examination results','Use the feedback below to revisit any difficult concepts.',null,true);
+      },
     });
   }
 }
@@ -440,6 +503,7 @@ function startReview(ids) {
 
 function examMarkup() {
   return `<p class="intro">Original IOOP2 practice. You will see scores and explanations after you finish.</p>
+    ${save.assessment?.key==='exam'?'<div class="panel-actions"><button class="button primary" data-resume-exam>Resume saved assessment</button></div>':''}
     <form>
       <div class="settings-grid">
         <label class="field" for="exam-scope">Source<select id="exam-scope" name="scope">
@@ -469,16 +533,7 @@ function setupExam(event) {
     .flatMap(lesson => lesson.exercises);
   const questions = sample(source, count);
   if (!questions.length) { say('No questions match that selection.'); return; }
-  cleanPanel();
-  activeSession = launchLearning({ questions, kind: 'Practice examination', title: 'IOOP2 examination', delayed: true,
-    seconds: Number(fields.get('seconds')),
-    ui: sessionTools({ finish: summary => {
-      save.exams.push({ score: summary.score, total: summary.total, at: Date.now() });
-      save.exams = save.exams.slice(-50);
-      persist();
-      complete(summary, 'Examination results', 'Review the explanations and return to the concepts that need more practice.', null, true);
-    } }),
-  });
+  beginAssessment('exam','IOOP2 examination',questions,Number(fields.get('seconds')));
 }
 
 root.addEventListener('click', event => {
