@@ -19,13 +19,29 @@ const options={encoding:'utf8',timeout:22_000,maxBuffer:512*1024};
 const decode=value=>Buffer.from(value,'base64').toString('utf8').replaceAll('\r\n','\n');
 const outputPath=new URL('../src/ioop2/cram/verified-snapshots.json',import.meta.url);
 
+function displayLineMap(source,fragment) {
+  const split=/^[ \t]*\/\/ Inside main[ \t]*$/m.exec(fragment);
+  const segments=split?[
+    [fragment.slice(0,split.index).trimEnd().replace(/^class\s+/gm,'static class '),0],
+    [fragment.slice(split.index+split[0].length).replace(/^\n/,''),
+      fragment.slice(0,split.index).split('\n').length],
+  ]:[[fragment,0]];
+  const lines=[];
+  for (const [chunk,offset] of segments) {
+    const start=source.indexOf(chunk);
+    assert.ok(chunk.trim()&&start>=0,'The compiled wrapper must preserve the displayed fragment');
+    const compiledLine=source.slice(0,start).split('\n').length;
+    for (const [index,line] of chunk.split('\n').entries()) {
+      if (line.trim()) lines.push((compiledLine+index)+':'+(offset+index+1));
+    }
+  }
+  return lines.join(',');
+}
+
 async function capture(question) {
   const { id, code, lessonId, exercise }=question;
   const source=exerciseProgram(curriculum.byId.get(lessonId),exercise);
-  const originalOffset=source.indexOf(code);
-  if (originalOffset<0) return; // The wrapper rewrote detached class declarations.
-  const firstLine=source.slice(0,originalOffset).split('\n').length;
-  const lastLine=firstLine+code.split('\n').length-1;
+  const lineMap=displayLineMap(source,code);
   const className=/\bpublic\s+(?:final\s+)?class\s+(\w+)\b/u.exec(source)?.[1]??'Main';
   const mainClass=[/^\s*package\s+([\w.]+);/m.exec(source)?.[1],className].filter(Boolean).join('.');
   const filename=className+'.java';
@@ -33,7 +49,7 @@ async function capture(question) {
   await writeFile(join(cwd,filename),source);
   await run(tool('javac'),['--release','17','-g','-encoding','UTF-8','-d','.',filename],{...options,cwd});
   const { stdout }=await run(tool('java'),['--add-modules','jdk.jdi','-cp',helper,'CramSnapshots',
-    mainClass,filename,String(firstLine),String(lastLine)],{...options,cwd});
+    mainClass,filename,lineMap],{...options,cwd});
   const entries=stdout.trimEnd().split('\n').map(line=>line.split('\t'));
   const [end,finalOutput='']=entries.pop();
   const expected=decode(finalOutput);

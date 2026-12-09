@@ -10,8 +10,7 @@ import java.util.concurrent.TimeUnit;
 public class CramSnapshots {
     private final String className;
     private final String sourceName;
-    private final int firstLine;
-    private final int lastLine;
+    private final Map<Integer, Integer> displayedLines = new HashMap<>();
     private final Map<Long, String> references = new HashMap<>();
     private final ByteArrayOutputStream console = new ByteArrayOutputStream();
     private final Base64.Encoder encoder = Base64.getEncoder();
@@ -21,8 +20,10 @@ public class CramSnapshots {
     private CramSnapshots(String[] args) {
         className = args[0];
         sourceName = args[1];
-        firstLine = Integer.parseInt(args[2]);
-        lastLine = Integer.parseInt(args[3]);
+        for (String pair : args[2].split(",")) {
+            String[] lines = pair.split(":");
+            displayedLines.put(Integer.parseInt(lines[0]), Integer.parseInt(lines[1]));
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -39,19 +40,17 @@ public class CramSnapshots {
         try {
             // The launch connector provides the suspended VMStart event. Resume each event set once.
             var prepare = vm.eventRequestManager().createClassPrepareRequest();
-            prepare.addClassFilter(className);
+            prepare.addClassFilter(className + "*");
             prepare.enable();
             while (true) {
                 EventSet events = vm.eventQueue().remove(6000);
                 if (events == null) throw new IllegalStateException("Timed out waiting for Java execution");
                 for (var event : events) {
                     if (event instanceof ClassPrepareEvent loaded) {
-                        configureMain(loaded);
+                        configureLines(loaded);
                     } else if (event instanceof BreakpointEvent entry) {
                         observe(entry);
-                        configureSteps(entry);
-                    } else if (event instanceof StepEvent step) {
-                        observe(step);
+
                     } else if (event instanceof VMDeathEvent || event instanceof VMDisconnectEvent) {
                         events.resume();
                         finish(child);
@@ -65,24 +64,16 @@ public class CramSnapshots {
         }
     }
 
-    private void configureMain(ClassPrepareEvent loaded) {
-        Location location = loaded.referenceType().methodsByName("main", "([Ljava/lang/String;)V").getFirst().location();
-        var request = vm.eventRequestManager().createBreakpointRequest(location);
-        request.addCountFilter(1);
-        request.enable();
-    }
-
-    private void configureSteps(BreakpointEvent entry) {
-        ThreadReference main = entry.thread();
-        var steps = vm.eventRequestManager().createStepRequest(main, StepRequest.STEP_LINE, StepRequest.STEP_INTO);
-        steps.addClassFilter(className + "*");
-        steps.enable();
+    private void configureLines(ClassPrepareEvent loaded) throws AbsentInformationException {
+        for (Location line : new LinkedHashSet<>(loaded.referenceType().allLineLocations())) {
+            if (!displayedLines.containsKey(line.lineNumber()) || !sourceName.equals(line.sourceName())) continue;
+            vm.eventRequestManager().createBreakpointRequest(line).enable();
+        }
     }
 
     private void observe(LocatableEvent event) throws Exception {
         Location location = event.location();
-        int line = location.lineNumber();
-        if (line < firstLine || line > lastLine || !sourceName.equals(location.sourceName())) return;
+        int line = displayedLines.get(location.lineNumber());
         if (++snapshots > 160) throw new IllegalStateException("Too many steps for an exercise trace");
         drainConsole(vm.process().getInputStream());
         var stack = event.thread().frames();
@@ -102,7 +93,7 @@ public class CramSnapshots {
         } catch (AbsentInformationException ignored) {
             // Synthetic methods may have no recorded local variable names.
         }
-        System.out.print((line - firstLine + 1) + "\t" + encode(console.toString(StandardCharsets.UTF_8)) + "\t"
+        System.out.print(line + "\t" + encode(console.toString(StandardCharsets.UTF_8)) + "\t"
             + encode(String.join("\n", methodNames)));
         for (String field : locals) System.out.print("\t" + field);
         System.out.println();
@@ -120,13 +111,18 @@ public class CramSnapshots {
             return reference(array) + " [" + String.join(", ", items) + "]";
         }
         if (value instanceof ObjectReference object) {
-            if (object.referenceType().name().equals("java.util.ArrayList")) {
+            String type = object.referenceType().name();
+            if (Set.of("java.lang.Integer", "java.lang.Double", "java.lang.Boolean", "java.lang.Character",
+                    "java.lang.Long", "java.lang.Float", "java.lang.Short", "java.lang.Byte").contains(type)) {
+                return describe(object.getValue(object.referenceType().fieldByName("value")));
+            }
+            if (type.equals("java.util.ArrayList")) {
                 var elementData = object.referenceType().fieldByName("elementData");
                 int size = ((IntegerValue) object.getValue(object.referenceType().fieldByName("size"))).value();
                 var backing = (ArrayReference) object.getValue(elementData);
                 var items = new ArrayList<String>();
                 for (Value item : backing.getValues(0, Math.min(size, 16))) {
-                    items.add(item instanceof ObjectReference nested && !(item instanceof StringReference)
+                    items.add(item instanceof ObjectReference nested && nested.referenceType().name().equals(type)
                         ? reference(nested) : describe(item));
                 }
                 if (size > 16) items.add("…");
