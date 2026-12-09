@@ -93,7 +93,7 @@ export function showCram(ctx,curriculum) {
     const mock=session.mode==='mock';
     const reveal=session.review||(!mock&&reply?.checked);
     const score=cramScore(session);
-    const selected=reply?.checked&&(reveal||mock)?reply.answer:session.selection;
+    const selected=reveal?(reply?.answer??[]):session.selection;
     root.innerHTML=`${header('Exam Cram',modes[session.mode].title)}
       <div class="row cram-status">
         <strong>Question ${session.position+1} of ${score.total}</strong>
@@ -147,9 +147,12 @@ export function showCram(ctx,curriculum) {
       draw();
       root.querySelector('[data-cram-next]').focus();
     };
-    root.querySelector('[data-cram-prev]').onclick=()=>{moveCram(session,session.position-1);draw(true);};
+    root.querySelector('[data-cram-prev]').onclick=()=>{
+      saveMockSelection();
+      if (moveCram(session,session.position-1)) {store();draw(true);}
+    };
     root.querySelector('[data-cram-next]').onclick=()=>{
-      if (mock&&!session.complete&&session.selection.length) { submitCram(session,question);store(); }
+      saveMockSelection();
       if (moveCram(session,session.position+1)) {store();draw(true);}
       else if (session.complete) result();
       else if (mock) confirmFinish();
@@ -161,7 +164,7 @@ export function showCram(ctx,curriculum) {
       if (choice&&!choice.disabled&&!reveal) {event.preventDefault();choice.click();}
     };
     const shortcuts=event=>{
-      if (!form.isConnected||event.altKey||event.ctrlKey||event.metaKey||event.repeat||
+      if (!form.isConnected||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.repeat||
           root.querySelector('dialog[open]')||event.target.closest?.('button,a,textarea,select,summary')) return;
       if (event.key==='Enter') {
         event.preventDefault();
@@ -200,7 +203,14 @@ export function showCram(ctx,curriculum) {
     if (session.deadline&&!session.complete) startClock();
   }
 
+  function saveMockSelection() {
+    if (session.mode!=='mock'||session.complete||!session.selection.length) return;
+    submitCram(session,questions.get(session.ids[session.position]));
+    store();
+  }
+
   function confirmFinish() {
+    saveMockSelection();
     const notice=document.createElement('dialog');
     notice.className='paper';
     notice.innerHTML=`<form method="dialog" class="stack"><h2>Submit mock exam?</h2>
@@ -225,6 +235,7 @@ export function showCram(ctx,curriculum) {
 
   function finish() {
     if (session.complete) {result();return;}
+    saveMockSelection();
     if (session.mode==='mock'&&!session.recorded) {
       for (const id of session.ids) {
         if (session.replies[id]?.checked) logCramAnswer(progress,questions.get(id),session.replies[id].correct);
