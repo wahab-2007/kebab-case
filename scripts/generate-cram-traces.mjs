@@ -32,7 +32,7 @@ function displayLineMap(source,fragment) {
     assert.ok(chunk.trim()&&start>=0,'The compiled wrapper must preserve the displayed fragment');
     const compiledLine=source.slice(0,start).split('\n').length;
     for (const [index,line] of chunk.split('\n').entries()) {
-      if (line.trim()) lines.push((compiledLine+index)+':'+(offset+index+1));
+      if (line.trim()&&!/^[{}\s]+$|^\s*\/\//.test(line)) lines.push((compiledLine+index)+':'+(offset+index+1));
     }
   }
   return lines.join(',');

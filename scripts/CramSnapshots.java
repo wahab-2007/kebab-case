@@ -1,7 +1,6 @@
 import com.sun.jdi.*;
 import com.sun.jdi.connect.Connector;
 import com.sun.jdi.event.*;
-import com.sun.jdi.request.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -50,7 +49,6 @@ public class CramSnapshots {
                         configureLines(loaded);
                     } else if (event instanceof BreakpointEvent entry) {
                         observe(entry);
-
                     } else if (event instanceof VMDeathEvent || event instanceof VMDisconnectEvent) {
                         events.resume();
                         finish(child);
@@ -64,10 +62,14 @@ public class CramSnapshots {
         }
     }
 
-    private void configureLines(ClassPrepareEvent loaded) throws AbsentInformationException {
-        for (Location line : new LinkedHashSet<>(loaded.referenceType().allLineLocations())) {
-            if (!displayedLines.containsKey(line.lineNumber()) || !sourceName.equals(line.sourceName())) continue;
-            vm.eventRequestManager().createBreakpointRequest(line).enable();
+    private void configureLines(ClassPrepareEvent loaded) {
+        try {
+            for (Location line : new LinkedHashSet<>(loaded.referenceType().allLineLocations())) {
+                if (!displayedLines.containsKey(line.lineNumber()) || !sourceName.equals(line.sourceName())) continue;
+                vm.eventRequestManager().createBreakpointRequest(line).enable();
+            }
+        } catch (AbsentInformationException ignored) {
+            // Runtime-generated classes such as lambda adapters have no source line table.
         }
     }
 
