@@ -49,6 +49,15 @@ try {
       await page.getByText('Execution visualiser',{exact:true}).click();
       await page.getByRole('button',{name:'Next step',exact:true}).click();
       assert.equal(await page.locator('.trace-line[aria-current="step"] .trace-number').textContent(),'2');
+      await page.getByRole('button',{name:'Cram menu',exact:true}).click();
+      await page.getByLabel('Specific topic').selectOption('w1-04');
+      await page.getByRole('button',{name:'Start cram session',exact:true}).click();
+      await page.getByRole('button',{name:'Skip question',exact:true}).click();
+      await page.getByRole('radio').first().check();
+      await page.getByRole('button',{name:'Submit answer',exact:true}).click();
+      await page.getByText('Execution visualiser',{exact:true}).click();
+      await page.getByRole('button',{name:'Next step',exact:true}).click();
+      assert.equal(await page.locator('.trace-state pre').textContent(),'7\n');
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
       if (af2) assert.equal(af2.status(),200);
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
