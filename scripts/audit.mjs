@@ -5,6 +5,7 @@ import { extname, join } from 'node:path';
 const built = process.argv.includes('--build');
 const history = process.argv.includes('--history');
 const sourceTypes = new Set(['.css','.html','.js','.json','.md','.mjs','.svg','.yml','.yaml','.txt']);
+const sourceFiles = new Set(['.gitignore','scripts/CramSnapshots.java']);
 const buildTypes = new Set(['.css','.html','.js','.svg','.ttf','.woff','.woff2']);
 const maxFileSize = 3_000_000;
 const violations = [];
@@ -22,7 +23,7 @@ const names = output=>output.toString().split('\0').filter(Boolean);
 
 function checkFile(path, bytes, allowed, ref = '') {
   const display = ref ? `${ref.slice(0,7)} ${path}` : path;
-  if (!(path === '.gitignore' || path === 'dist/third-party-notices.txt' || allowed.has(extname(path).toLowerCase())) ||
+  if (!((allowed === sourceTypes && sourceFiles.has(path)) || path === 'dist/third-party-notices.txt' || allowed.has(extname(path).toLowerCase())) ||
       pathPatterns.some(pattern=>pattern.test(path))) {
     violations.push(`${display} · unexpected file type or directory`);
     return;
