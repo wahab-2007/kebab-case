@@ -1,5 +1,6 @@
 import { quizA } from './a.js';
 import { quizB } from './b.js';
 import { quizC } from './c.js';
+import { quizD } from './d.js';
 
-export const formativeQuizzes = [quizA, quizB, quizC];
+export const formativeQuizzes = [quizA, quizB, quizC, quizD];
