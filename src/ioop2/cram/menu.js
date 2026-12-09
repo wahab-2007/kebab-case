@@ -1,0 +1,49 @@
+import { button, escape, header } from '../../shared/ui.js';
+import { weeks } from '../curriculum/weeks.js';
+import { modes } from './plan.js';
+
+export function menuMarkup(bank,active) {
+  return `${header('Exam Cram')}<section class="paper stack cram-hub">
+    <p>${bank.length} Java questions spanning all nine teaching weeks.</p>
+    ${active?`<div class="row">${button(active.complete?'Review last session':'Resume session','primary','data-cram-resume')}</div>`:''}
+    <form class="stack" data-cram-setup>
+      <label class="field" for="cram-mode">Study mode</label>
+      <select id="cram-mode" name="mode">${Object.entries(modes).map(([id,mode])=>`<option value="${id}">${mode.title}</option>`).join('')}</select>
+      <p class="muted" data-cram-mode-detail></p>
+      <div class="cram-fields">
+        <div class="stack"><label class="field" for="cram-week">Topic</label>
+          <select name="week" id="cram-week"><option value="">All weeks</option>${weeks.map(({week,topic})=>`<option value="${week}">Week ${week} · ${escape(topic)}</option>`).join('')}</select></div>
+        <div class="stack" data-cram-count><label class="field" for="cram-count">Question count</label>
+          <input type="number" name="count" id="cram-count" min="1" max="100" step="1" value="20"></div>
+        <div class="stack" data-cram-duration hidden><label class="field" for="cram-duration">Timer</label>
+          <select name="seconds" id="cram-duration"><option value="0">Untimed</option>
+          <option value="600">10 minutes</option><option value="1200">20 minutes</option>
+          <option value="1800">30 minutes</option><option value="2700">45 minutes</option></select></div>
+      </div>
+      <div class="row"><button class="button primary" type="submit">Start cram session</button>
+      <small role="status" data-cram-menu-status></small></div>
+    </form></section>`;
+}
+
+export function bindCramMenu(root,{start,resume}) {
+  const form=root.querySelector('[data-cram-setup]');
+  function update() {
+    const mode=form.elements.mode.value;
+    root.querySelector('[data-cram-mode-detail]').textContent=modes[mode].description;
+    root.querySelector('[data-cram-count]').hidden=mode==='learn';
+    root.querySelector('[data-cram-duration]').hidden=mode!=='mock';
+    form.elements.count.disabled=mode==='learn';
+    form.elements.seconds.disabled=mode!=='mock';
+  }
+  form.elements.mode.onchange=update;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const mode=form.elements.mode.value;
+    const started=start({mode,week:Number(form.elements.week.value),count:mode==='learn'?0:Number(form.elements.count.value),
+      seconds:mode==='mock'?Number(form.elements.seconds.value):0});
+    if (!started) root.querySelector('[data-cram-menu-status]').textContent='There are no questions for this selection.';
+  };
+  const resumeButton=root.querySelector('[data-cram-resume]');
+  if (resumeButton) resumeButton.onclick=resume;
+  update();
+}

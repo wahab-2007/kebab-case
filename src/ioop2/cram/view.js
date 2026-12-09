@@ -1,37 +1,74 @@
 import { button, escape, header } from '../../shared/ui.js';
 import { createCodeBlock } from '../exercises/code.js';
 import { buildCramBank } from './bank.js';
-import { explanationMarkup } from './explanation.js';
+import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
+import { bindCramMenu, menuMarkup } from './menu.js';
+import { modes, planCram } from './plan.js';
+import { logCramAnswer } from './save.js';
 import { cramScore, createCramSession, moveCram, submitCram } from './session.js';
 
 export function showCram(ctx,curriculum) {
   const root=ctx.root;
   const bank=buildCramBank(curriculum);
   const questions=new Map(bank.map(question=>[question.id,question]));
+  const save=ctx.store.data.ioop2;
+  const progress=save.cram;
   let session;
+  let timer;
+  ctx.cleanup(stopClock);
 
-  function start() {
-    session=createCramSession('learn',bank);
-    draw();
+  function stopClock() {
+    clearInterval(timer);
+    timer=undefined;
+  }
+
+  function store(study=false) {
+    progress.active=session;
+    if (study) ctx.save({study:true});
+    else ctx.persist();
+  }
+
+  function start(options) {
+    const queue=planCram(bank,{...options,history:progress.topics,lessons:save.review,avoid:progress.recent});
+    if (!queue.length) return false;
+    session=createCramSession(options.mode,queue,options.seconds);
+    store();
+    draw(true);
+    return true;
+  }
+
+  function resume() {
+    session=progress.active;
+    const current=session.ids[session.position];
+    session.ids=session.ids.filter(id=>questions.has(id));
+    if (!session.ids.length) {progress.active=null;ctx.persist();menu();return;}
+    session.position=Math.max(0,session.ids.indexOf(current));
+    if (session.mode==='mock' && session.complete) result();
+    else draw(true);
   }
 
   function menu() {
-    root.innerHTML=`${header('Exam Cram')}<section class="paper stack">
-      <p>Work through ${bank.length} Java questions from all nine weeks. Submit an answer to see the reasoning.</p>
-      <div class="row">${button('Learn through MCQs','primary','data-cram-start')}</div></section>`;
-    root.querySelector('[data-cram-start]').onclick=start;
+    stopClock();
+    root.innerHTML=menuMarkup(bank,progress.active);
+    bindCramMenu(root,{start,resume});
   }
 
   function draw(focus=false) {
-    if (session.complete) { result(); return; }
+    stopClock();
+    if (session.complete&&!session.review) { result(); return; }
+    if (!session.complete&&session.deadline&&Date.now()>=session.deadline) { finish();return; }
     const question=questions.get(session.ids[session.position]);
     const reply=session.replies[question.id];
+    const mock=session.mode==='mock';
+    const reveal=session.review||(!mock&&reply?.checked);
     const score=cramScore(session);
-    root.innerHTML=`${header('Exam Cram')}
+    const selected=reply?.checked&&(reveal||mock)?reply.answer:session.selection;
+    root.innerHTML=`${header('Exam Cram',modes[session.mode].title)}
       <div class="row cram-status">
         <strong>Question ${session.position+1} of ${score.total}</strong>
         <span>${score.answered} answered · ${score.remaining} remaining</span>
-        <span>Accuracy ${score.answered?Math.round(100*score.correct/score.answered)+'%':'—'}</span>
+        ${!mock||session.complete?`<span>Accuracy ${score.answered?Math.round(100*score.correct/score.answered)+'%':'—'}</span>`:''}
+        ${session.deadline&&!session.complete?'<output data-cram-clock aria-label="Time remaining"></output>':''}
       </div>
       <section class="paper stack cram-question" aria-labelledby="cram-prompt">
         <p class="muted">Week ${question.week} · ${escape(question.topic)}</p>
@@ -39,18 +76,22 @@ export function showCram(ctx,curriculum) {
         ${question.code?'<div data-cram-code></div>':''}
         ${question.diagram?`<pre class="q-diagram">${escape(question.diagram)}</pre>`:''}
         <form data-cram-form class="stack">
-          <fieldset class="cram-options" ${reply?.checked?'disabled':''}>
+          <fieldset class="cram-options" ${reveal?'disabled':''}>
             <legend>${question.multi?'Select all correct answers':'Choose one answer'}</legend>
             ${question.options.map(({text},index)=>`<label class="cram-option"><input name="answer" type="${question.multi?'checkbox':'radio'}" value="${index}"
-              ${session.selection.includes(index)?'checked':''}><span>${String.fromCharCode(65+index)}.</span><span>${escape(text)}</span></label>`).join('')}
+              ${selected.includes(index)?'checked':''}><span>${String.fromCharCode(65+index)}.</span><span>${escape(text)}</span></label>`).join('')}
           </fieldset>
           <div class="row">
-            <button class="button primary" type="submit" ${reply?.checked?'hidden':''} ${session.selection.length?'':'disabled'}>Submit answer</button>
+            <button class="button primary" type="submit" ${reveal?'hidden':''} ${session.selection.length?'':'disabled'}>${mock?'Save answer':'Submit answer'}</button>
             ${button('Previous question','secondary',`data-cram-prev ${session.position?'':'disabled'}`)}
-            ${button(reply?.checked?'Next question':'Skip question','secondary','data-cram-next')}
+            ${button(reveal||reply?.checked?'Next question':'Skip question','secondary','data-cram-next')}
+            ${!session.complete?button('Finish session','secondary','data-cram-finish'):button('Results','secondary','data-cram-results')}
+            ${button(progress.bookmarks.includes(question.id)?'Remove bookmark':'Bookmark question','small','data-cram-bookmark')}
+            ${reveal&&!mock&&!session.complete?button('Retry question','small','data-cram-retry'):''}
+            ${button('Cram menu','small','data-cram-menu')}
           </div>
         </form>
-        ${reply?.checked?explanationMarkup(question,reply):''}
+        ${reveal?explanationMarkup(question,reply):''}
       </section>`;
     if (question.code) root.querySelector('[data-cram-code]').append(createCodeBlock(question.code));
     root.querySelector('[data-cram-example]')?.append(createCodeBlock(question.example.code));
@@ -58,30 +99,107 @@ export function showCram(ctx,curriculum) {
     form.oninput=()=>{
       session.selection=new FormData(form).getAll('answer').map(Number);
       form.querySelector('[type=submit]').disabled=!session.selection.length;
+      store();
     };
     form.onsubmit=event=>{
       event.preventDefault();
-      if (reply?.checked) return;
+      if (reveal) return;
       const answer=submitCram(session,question);
       if (!answer) return;
-      ctx.play(answer.correct?'correct':'wrong');
+      if (!mock) logCramAnswer(progress,question,answer.correct);
+      if (!mock) ctx.play(answer.correct?'correct':'wrong');
+      store(!mock);
       draw();
       root.querySelector('[data-cram-next]').focus();
     };
     root.querySelector('[data-cram-prev]').onclick=()=>{moveCram(session,session.position-1);draw(true);};
     root.querySelector('[data-cram-next]').onclick=()=>{
-      if (moveCram(session,session.position+1)) draw(true);
-      else { session.complete=true; result(); }
+      if (mock&&!session.complete&&session.selection.length) { submitCram(session,question);store(); }
+      if (moveCram(session,session.position+1)) {store();draw(true);}
+      else if (session.complete) result();
+      else if (mock) confirmFinish();
+      else finish();
     };
+    const finishButton=root.querySelector('[data-cram-finish]');
+    if (finishButton) finishButton.onclick=()=>{ if (mock) confirmFinish();else finish(); };
+    const resultButton=root.querySelector('[data-cram-results]');
+    if (resultButton) resultButton.onclick=result;
+    const bookmark=root.querySelector('[data-cram-bookmark]');
+    bookmark.onclick=()=>{
+      const index=progress.bookmarks.indexOf(question.id);
+      if (index>=0) progress.bookmarks.splice(index,1);
+      else progress.bookmarks.push(question.id);
+      bookmark.textContent=index>=0?'Bookmark question':'Remove bookmark';
+      store();
+    };
+    const retry=root.querySelector('[data-cram-retry]');
+    if (retry) retry.onclick=()=>{
+      reply.checked=false;
+      reply.answer=[];
+      session.selection=[];
+      store();
+      draw(true);
+    };
+    root.querySelector('[data-cram-menu]').onclick=menu;
     if (focus) root.querySelector('#cram-prompt').focus({preventScroll:true});
+    if (session.deadline&&!session.complete) startClock();
+  }
+
+  function confirmFinish() {
+    const notice=document.createElement('dialog');
+    notice.className='paper';
+    notice.innerHTML=`<form method="dialog" class="stack"><h2>Submit mock exam?</h2>
+      <p>${cramScore(session).remaining} unanswered questions. Your score and explanations appear after submission.</p><div class="row">
+      <button class="button" value="cancel">Keep going</button>
+      <button class="button primary" value="submit">Submit mock exam</button></div></form>`;
+    root.append(notice);
+    notice.onclose=()=>{ if (notice.returnValue==='submit') finish();notice.remove(); };
+    notice.showModal();
+  }
+
+  function startClock() {
+    const clock=root.querySelector('[data-cram-clock]');
+    const update=()=>{
+      const seconds=Math.max(0,Math.ceil((session.deadline-Date.now())/1000));
+      if (!seconds) {finish();return;}
+      clock.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+    };
+    timer=setInterval(update,1000);
+    update();
+  }
+
+  function finish() {
+    if (session.complete) {result();return;}
+    if (session.mode==='mock'&&!session.recorded) {
+      for (const id of session.ids) {
+        if (session.replies[id]?.checked) logCramAnswer(progress,questions.get(id),session.replies[id].correct);
+      }
+      session.recorded=true;
+    }
+    session.complete=true;
+    session.review=false;
+    store(true);
+    result();
   }
 
   function result() {
+    stopClock();
     const score=cramScore(session);
     root.innerHTML=`${header('Cram results')}<section class="paper stack">
       <p>${score.correct} of ${score.total} correct · ${score.remaining} unanswered</p>
-      <div class="row">${button('Back to Exam Cram','primary','data-cram-menu')}</div></section>`;
+      ${reviewQuestionsMarkup(session,questions)}
+      <div class="row">${button('Back to Exam Cram','primary','data-cram-menu')}
+        ${button('Review all answers','secondary','data-cram-all')}
+        ${session.mode==='weak'?button('Continue weak-topic practice','secondary','data-cram-weak'):''}</div></section>`;
     root.querySelector('[data-cram-menu]').onclick=menu;
+    for (const control of root.querySelectorAll('[data-cram-review], [data-cram-all]')) control.onclick=()=>{
+      session.review=true;
+      moveCram(session,control.dataset.cramReview?session.ids.indexOf(control.dataset.cramReview):0);
+      store();
+      draw(true);
+    };
+    const weak=root.querySelector('[data-cram-weak]');
+    if (weak) weak.onclick=()=>start({mode:'weak',count:18});
     root.querySelector('h1').focus({preventScroll:true});
   }
   menu();

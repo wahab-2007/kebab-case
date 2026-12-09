@@ -21,8 +21,8 @@ export function cleanCramProgress(raw) {
   const replies={};
   for (const id of ids) {
     const reply=active.replies?.[id];
-    if (!reply?.checked) continue;
-    replies[id]={answer:picks(reply.answer),checked:true,correct:reply.correct===true,first:reply.first===true};
+    if (!reply || !Array.isArray(reply.answer)) continue;
+    replies[id]={answer:picks(reply.answer),checked:reply.checked===true,correct:reply.correct===true,first:reply.first===true};
   }
   data.active={mode:active.mode,ids,position:count(active.position,ids.length-1),replies,
     selection:picks(active.selection),deadline:count(active.deadline,8.64e15),complete:active.complete===true,
