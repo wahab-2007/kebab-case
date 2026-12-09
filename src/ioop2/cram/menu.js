@@ -5,6 +5,7 @@ import { modes } from './plan.js';
 export function menuMarkup(bank,active,bookmarks,weakness,topics) {
   return `${header('Exam Cram')}<section class="paper stack cram-hub">
     <p>${bank.length} Java questions spanning all nine teaching weeks.</p>
+    <p class="muted">Use number keys to choose an answer and <kbd>Enter</kbd> to submit or continue.</p>
     <div class="row">${active?button(active.complete?'Review last session':'Resume session','primary','data-cram-resume'):''}
       ${button('Search cheat sheet','secondary','data-cram-sheet')}</div>
     ${bookmarks.length?`<details class="card"><summary>Bookmarked questions · ${bookmarks.length}</summary>
