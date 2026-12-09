@@ -49,6 +49,7 @@ export function showCram(ctx,curriculum) {
 
   function menu() {
     stopClock();
+    root.onkeydown=null;
     root.innerHTML=menuMarkup(bank,progress.active);
     bindCramMenu(root,{start,resume});
   }
@@ -120,6 +121,25 @@ export function showCram(ctx,curriculum) {
       else if (mock) confirmFinish();
       else finish();
     };
+    form.onkeydown=event=>{
+      if (event.altKey||event.ctrlKey||event.metaKey||event.repeat) return;
+      const choice=/^[1-8]$/.test(event.key)?form.querySelectorAll('input[name=answer]')[Number(event.key)-1]:null;
+      if (choice&&!choice.disabled&&!reveal) {event.preventDefault();choice.click();}
+    };
+    const shortcuts=event=>{
+      if (!form.isConnected||event.altKey||event.ctrlKey||event.metaKey||event.repeat||
+          root.querySelector('dialog[open]')||event.target.closest?.('button,a,textarea,select,summary')) return;
+      if (event.key==='Enter') {
+        event.preventDefault();
+        if (reveal||(mock&&reply?.checked&&session.selection.join()===reply.answer.join())) root.querySelector('[data-cram-next]').click();
+        else if (session.selection.length) form.requestSubmit();
+      }
+      if (!form.contains(event.target)&&/^[1-8]$/.test(event.key)&&!reveal) {
+        const choice=form.querySelectorAll('input[name=answer]')[Number(event.key)-1];
+        if (choice) {event.preventDefault();choice.click();}
+      }
+    };
+    root.onkeydown=shortcuts;
     const finishButton=root.querySelector('[data-cram-finish]');
     if (finishButton) finishButton.onclick=()=>{ if (mock) confirmFinish();else finish(); };
     const resultButton=root.querySelector('[data-cram-results]');
