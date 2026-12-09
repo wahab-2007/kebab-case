@@ -61,13 +61,13 @@ export function showCram(ctx,curriculum) {
     root.onkeydown=null;
     const bookmarks=progress.bookmarks.filter(id=>questions.has(id));
     const misses=priorLessonMisses(save.review,curriculum.exerciseIndex);
-    const weakTopics=curriculum.ordered.filter(lesson=>lesson.week)
-      .map(lesson=>({title:lesson.title,weight:(progress.topics[lesson.id]?.weakness??0)+
+    const topics=curriculum.ordered.filter(lesson=>lesson.week);
+    const weakTopics=topics.map(lesson=>({title:lesson.title,weight:(progress.topics[lesson.id]?.weakness??0)+
         ((progress.topics[lesson.id]?.streak??0)>=2?0:misses[lesson.id]??0)}))
       .filter(topic=>topic.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,3).map(topic=>topic.title);
     const weakness=weakTopics.length?'Recent topics to revisit · '+weakTopics.join(' · '):
       'Start with a mixed round. Weak Topics will adapt as you answer.';
-    root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)),weakness);
+    root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)),weakness,topics);
     bindCramMenu(root,{start,resume,bookmarks});
     root.querySelector('[data-cram-sheet]').onclick=()=>showCheatSheet(root,curriculum,{
       back:menu,
@@ -202,7 +202,7 @@ export function showCram(ctx,curriculum) {
       draw(true);
     };
     root.querySelector('[data-cram-menu]').onclick=menu;
-    if (focus) root.querySelector('#cram-prompt').focus({preventScroll:true});
+    if (focus) root.querySelector('#cram-prompt').focus();
     if (session.deadline&&!session.complete) startClock();
   }
 

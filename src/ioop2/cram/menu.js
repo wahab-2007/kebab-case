@@ -2,7 +2,7 @@ import { button, escape, header } from '../../shared/ui.js';
 import { weeks } from '../curriculum/weeks.js';
 import { modes } from './plan.js';
 
-export function menuMarkup(bank,active,bookmarks,weakness) {
+export function menuMarkup(bank,active,bookmarks,weakness,topics) {
   return `${header('Exam Cram')}<section class="paper stack cram-hub">
     <p>${bank.length} Java questions spanning all nine teaching weeks.</p>
     <div class="row">${active?button(active.complete?'Review last session':'Resume session','primary','data-cram-resume'):''}
@@ -16,8 +16,11 @@ export function menuMarkup(bank,active,bookmarks,weakness) {
       <p class="muted" data-cram-mode-detail></p>
       <p data-cram-weakness hidden>${escape(weakness)}</p>
       <div class="cram-fields">
-        <div class="stack"><label class="field" for="cram-week">Topic</label>
+        <div class="stack"><label class="field" for="cram-week">Teaching week</label>
           <select name="week" id="cram-week"><option value="">All weeks</option>${weeks.map(({week,topic})=>`<option value="${week}">Week ${week} · ${escape(topic)}</option>`).join('')}</select></div>
+        <div class="stack"><label class="field" for="cram-topic">Specific topic</label>
+          <select name="topic" id="cram-topic"><option value="">Any topic</option>${topics.map(({id,week,title})=>
+            `<option value="${escape(id)}" data-week="${week}">Week ${week} · ${escape(title)}</option>`).join('')}</select></div>
         <div class="stack" data-cram-count><label class="field" for="cram-count">Question count</label>
           <input type="number" name="count" id="cram-count" min="1" max="100" step="1" value="20"></div>
         <div class="stack" data-cram-duration hidden><label class="field" for="cram-duration">Timer</label>
@@ -41,11 +44,20 @@ export function bindCramMenu(root,{start,resume,bookmarks}) {
     form.elements.count.disabled=mode==='learn';
     form.elements.seconds.disabled=mode!=='mock';
   }
+  function updateTopics() {
+    const { week,topic }=form.elements;
+    for (const option of [...topic.options].slice(1)) {
+      option.hidden=Boolean(week.value&&week.value!==option.dataset.week);
+      option.disabled=option.hidden;
+    }
+    if (topic.selectedOptions[0]?.disabled) topic.value='';
+  }
   form.elements.mode.onchange=update;
+  form.elements.week.onchange=updateTopics;
   form.onsubmit=event=>{
     event.preventDefault();
     const mode=form.elements.mode.value;
-    const started=start({mode,week:Number(form.elements.week.value),count:mode==='learn'?0:Number(form.elements.count.value),
+    const started=start({mode,week:Number(form.elements.week.value),related:form.elements.topic.value,count:mode==='learn'?0:Number(form.elements.count.value),
       seconds:mode==='mock'?Number(form.elements.seconds.value):0});
     if (!started) root.querySelector('[data-cram-menu-status]').textContent='There are no questions for this selection.';
   };
