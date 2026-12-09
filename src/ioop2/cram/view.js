@@ -1,5 +1,6 @@
 import "./cram.css";
 import { button, escape, header } from '../../shared/ui.js';
+import { markGlossaryTerms, mountGlossaryTooltip } from '../ui/glossary.js';
 import { createCodeBlock } from '../exercises/code.js';
 import { orderedChoices } from './adapt.js';
 import { showCheatSheet } from './cheat-sheet.js';
@@ -15,7 +16,11 @@ import { attachFixtures } from './fixtures/model.js';
 import { cramScore, createCramSession, moveCram, submitCram } from './session.js';
 
 export function showCram(ctx,curriculum) {
-  const root=ctx.root;
+  const surface=document.createElement('div');
+  const root=document.createElement('div');
+  surface.append(root);
+  ctx.root.replaceChildren(surface);
+  const hideDefinition=mountGlossaryTooltip(surface);
   const bank=buildCramBank(curriculum,attachFixtures(fixtures,curriculum));
   const questions=new Map(bank.map(question=>[question.id,question]));
   const save=ctx.store.data.ioop2;
@@ -23,7 +28,7 @@ export function showCram(ctx,curriculum) {
   let session;
   let timer;
   let stopTrace=()=>{};
-  ctx.cleanup(()=>{stopClock();stopTrace();});
+  ctx.cleanup(()=>{stopClock();stopTrace();hideDefinition();});
 
   function stopClock() {
     clearInterval(timer);
@@ -58,6 +63,7 @@ export function showCram(ctx,curriculum) {
   function menu() {
     stopClock();
     stopTrace();
+    hideDefinition();
     root.onkeydown=null;
     const bookmarks=progress.bookmarks.filter(id=>questions.has(id));
     const misses=priorLessonMisses(save.review,curriculum.exerciseIndex);
@@ -88,6 +94,7 @@ export function showCram(ctx,curriculum) {
   function draw(focus=false) {
     stopClock();
     stopTrace();
+    hideDefinition();
     if (session.complete&&!session.review) { result(); return; }
     if (!session.complete&&session.deadline&&Date.now()>=session.deadline) { finish();return; }
     const question=questions.get(session.ids[session.position]);
@@ -133,6 +140,7 @@ export function showCram(ctx,curriculum) {
     const trace=root.querySelector('[data-cram-trace]');
     if (trace) stopTrace=mountTrace(trace,question);
     root.querySelector('[data-cram-example]')?.append(createCodeBlock(question.example.code));
+    markGlossaryTerms(root.querySelector('.cram-explanation'));
     const form=root.querySelector('[data-cram-form]');
     form.oninput=()=>{
       session.selection=new FormData(form).getAll('answer').map(Number);
@@ -254,6 +262,7 @@ export function showCram(ctx,curriculum) {
   function result() {
     stopClock();
     stopTrace();
+    hideDefinition();
     const score=cramScore(session);
     root.innerHTML=`${header('Cram results')}<section class="paper stack">
       <p>${score.correct} of ${score.total} correct · ${score.remaining} unanswered</p>
