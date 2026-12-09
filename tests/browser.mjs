@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
+import { runCramBrowserChecks } from './ioop2/browser-cram.mjs';
 import { runExerciseBrowserChecks } from './ioop2/browser-exercises.mjs';
 import { themeGroups } from '../src/shared/theme-presets.js';
 
@@ -253,8 +254,9 @@ try {
   assert.ok(await horizontal(mobile));
   await screenshot(mobile,'kebab-mobile-settings');
   await runExerciseBrowserChecks(browser,url);
+  await runCramBrowserChecks(browser,url);
   assert.deepEqual(failures,[]);
-  console.log('PASS Both courses, answers, resumable Java exams, mixed revision, five Java games, fixed audio, themes, mobile and Java exercise fixtures.');
+  console.log('PASS Both courses, answers, resumable Java exams, mixed revision, five Java games, fixed audio, themes, mobile, Exam Cram and Java exercise fixtures.');
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));
