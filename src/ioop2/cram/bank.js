@@ -29,10 +29,12 @@ export function buildCramBank(curriculum, extra=[]) {
     }
   }
   const seen=new Set();
-  return questions.filter(item=>{
+  const selected=questions.filter(item=>{
     const key=[item.prompt.trim(),item.code??''].join('\n');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+  const example=selected.find(item=>item.id==='cram-postfix');
+  return example?[example,...selected.filter(item=>item!==example)]:selected;
 }

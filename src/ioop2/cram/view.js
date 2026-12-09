@@ -6,11 +6,13 @@ import { bindCramMenu, menuMarkup } from './menu.js';
 import { modes, planCram } from './plan.js';
 import { logCramAnswer } from './save.js';
 import { mountTrace } from './trace.js';
+import { fixtures } from './fixtures/index.js';
+import { attachFixtures } from './fixtures/model.js';
 import { cramScore, createCramSession, moveCram, submitCram } from './session.js';
 
 export function showCram(ctx,curriculum) {
   const root=ctx.root;
-  const bank=buildCramBank(curriculum);
+  const bank=buildCramBank(curriculum,attachFixtures(fixtures,curriculum));
   const questions=new Map(bank.map(question=>[question.id,question]));
   const save=ctx.store.data.ioop2;
   const progress=save.cram;
