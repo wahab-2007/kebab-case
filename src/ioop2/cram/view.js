@@ -1,5 +1,6 @@
 import { button, escape, header } from '../../shared/ui.js';
 import { createCodeBlock } from '../exercises/code.js';
+import { showCheatSheet } from './cheat-sheet.js';
 import { buildCramBank } from './bank.js';
 import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
 import { bindCramMenu, menuMarkup } from './menu.js';
@@ -59,6 +60,10 @@ export function showCram(ctx,curriculum) {
     const bookmarks=progress.bookmarks.filter(id=>questions.has(id));
     root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)));
     bindCramMenu(root,{start,resume,bookmarks});
+    root.querySelector('[data-cram-sheet]').onclick=()=>showCheatSheet(root,curriculum,{
+      back:menu,
+      practice:related=>start({mode:'learn',related}),
+    });
   }
 
   function bindRulePractice() {
