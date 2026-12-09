@@ -11,13 +11,13 @@ kebab-case combines IOOP2 Java study and AF2 mathematics in one browser app. It 
 
 In Java and AF2 lessons, open **More info** for extra context and a self-check. Use **Previous question** or **Skip question** to move around while keeping your input. If you reach the end with unanswered questions, you can return to them or finish the session.
 
-## Settings and saves
-
 ## IOOP2 Exam Cram
 
 Open [Exam Cram](https://wahab-2007.github.io/kebab-case/#ioop2/cram) from the IOOP2 course. **Learn through MCQs** walks through all nine teaching weeks. **High-Yield Cram** mixes trickier questions from different topics. **Weak Topics** uses your saved mistakes to pick different examples of the same concept. **Mock MCQ Examination** lets you choose the length and timer, then gives your score and explanations when you submit.
 
 Press the number key for an answer and **Enter** to submit or continue. You can skip or revisit questions, retry in practice and reopen saved bookmarks. Quick Rules keeps the rules you encounter during a session and links to related questions. The cheat sheet searches course concepts, code examples and the Java glossary. The visualiser uses authored traces and recordings from the JDK debugger. Recorded values show what is in scope just before the highlighted line runs. Other questions use written explanations and guided walkthroughs where the course supplies them. The Java verification task compiles the examples with `--release 17` and checks outputs, compilation errors and runtime exceptions. To refresh the debugger recordings, run `node scripts/generate-cram-traces.mjs` with JDK 21 available.
+
+## Settings and saves
 
 Progress, personal bests, theme, and volume preferences are saved in the browser. Export a JSON backup from Settings to keep a copy. Import a kebab-case backup to restore both courses, or import an **Astro Java** or **all fine.** backup to replace just that course. Imports and resets ask for confirmation.
 
