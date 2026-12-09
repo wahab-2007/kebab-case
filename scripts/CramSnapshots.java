@@ -37,10 +37,10 @@ public class CramSnapshots {
         vm = launcher.launch(settings);
         Process child = vm.process();
         try {
+            // The launch connector provides the suspended VMStart event. Resume each event set once.
             var prepare = vm.eventRequestManager().createClassPrepareRequest();
             prepare.addClassFilter(className);
             prepare.enable();
-            vm.resume();
             while (true) {
                 EventSet events = vm.eventQueue().remove(6000);
                 if (events == null) throw new IllegalStateException("Timed out waiting for Java execution");
