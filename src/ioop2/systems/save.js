@@ -1,3 +1,5 @@
+import { cleanCramProgress } from '../cram/save.js';
+
 const VERSION = 1;
 const DAY = 86_400_000;
 const REVIEW_INTERVALS = [1, 3, 7, 14];
@@ -25,6 +27,7 @@ export function freshSave() {
     bookmarks: [],
     exams: [],
     assessment: null,
+    cram: cleanCramProgress(),
     seen: [],
     correctedIds: [],
     settings: {
@@ -109,6 +112,7 @@ export function importSave(text) {
   }
   save.settings.textSize = choose(raw.settings.textSize, ['normal', 'large', 'larger'], 'normal');
   save.settings.theme = typeof raw.settings.theme === 'string' ? raw.settings.theme.slice(0,40) : 'astro';
+  save.cram = cleanCramProgress(raw.cram);
   save.assessment = record(raw.assessment) ? sanitiseJson(raw.assessment) : null;
   save.seen = safeIds(raw.seen);
   save.correctedIds = safeIds(raw.correctedIds);
