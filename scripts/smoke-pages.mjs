@@ -40,13 +40,22 @@ try {
       await page.getByText('Question 2 of 4',{exact:true}).waitFor({timeout:6000});
       await page.getByRole('button',{name:'Previous question',exact:true}).click();
       await page.getByText('Question 1 of 4',{exact:true}).waitFor({timeout:6000});
+      await page.goto(url+'#ioop2/cram',{waitUntil:'domcontentloaded',timeout:12000});
+      await page.getByRole('heading',{name:'Exam Cram',level:1,exact:true}).waitFor({timeout:6000});
+      await page.getByRole('button',{name:'Start cram session',exact:true}).click();
+      await page.getByRole('radio',{name:'B. 6 5',exact:true}).check();
+      await page.getByRole('button',{name:'Submit answer',exact:true}).click();
+      await page.getByText('Correct answer: B — 6 5',{exact:true}).waitFor({timeout:6000});
+      await page.getByText('Execution visualiser',{exact:true}).click();
+      await page.getByRole('button',{name:'Next step',exact:true}).click();
+      assert.equal(await page.locator('.trace-line[aria-current="step"] .trace-number').textContent(),'2');
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
       if (af2) assert.equal(af2.status(),200);
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
       await page.reload({waitUntil:'domcontentloaded',timeout:12000});
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
       assert.deepEqual(errors,[]);
-      console.log('Live GitHub Pages served the home screen and both lesson routes. The AF2 deep link survived a reload.');
+      console.log('Live GitHub Pages served the home screen, both courses and an interactive Java cram trace.');
       problem=undefined;
       break;
     } catch (error) {
