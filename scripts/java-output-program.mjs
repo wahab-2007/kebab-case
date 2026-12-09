@@ -64,4 +64,3 @@ export function exerciseProgram(lesson, exercise) {
   return code.slice(0, packageLine) + supplemental + code.slice(packageLine, bodyStart)
     + '\n' + context(exercise.id, exercise.code) + '\n' + code.slice(mainClosingOffset(code, bodyStart));
 }
-
