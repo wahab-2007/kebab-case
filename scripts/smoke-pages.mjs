@@ -58,13 +58,21 @@ try {
       await page.getByText('Execution visualiser',{exact:true}).click();
       await page.getByRole('button',{name:'Next step',exact:true}).click();
       assert.equal(await page.locator('.trace-state pre').textContent(),'7\n');
+      await page.goto(url+'#ioop2/formative',{waitUntil:'domcontentloaded',timeout:12000});
+      await page.getByRole('heading',{name:'Formative quizzes',level:1,exact:true}).waitFor({timeout:6000});
+      assert.equal(await page.getByRole('link',{name:/^Start Quiz [A-H]$/}).count(),8);
+      await page.getByRole('link',{name:'Start Quiz B',exact:true}).click();
+      await page.getByRole('button',{name:'Start Quiz B',exact:true}).click();
+      await page.getByRole('radio',{name:'A. public class Car extends Vehicle',exact:true}).check();
+      await page.getByRole('button',{name:'Submit answer',exact:true}).click();
+      await page.getByRole('heading',{name:'Question 1 · Correct',exact:true}).waitFor({timeout:6000});
       const af2=await page.goto(url+'#af2/learn/1/1',{waitUntil:'domcontentloaded',timeout:12000});
       if (af2) assert.equal(af2.status(),200);
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
       await page.reload({waitUntil:'domcontentloaded',timeout:12000});
       await page.getByRole('heading',{name:'Statements with a truth value',level:1,exact:true}).waitFor({timeout:6000});
       assert.deepEqual(errors,[]);
-      console.log('Live GitHub Pages served the home screen, both courses and an interactive Java cram trace.');
+      console.log('Live GitHub Pages served the home screen, both courses, an interactive Java cram trace and all eight formative quiz routes.');
       problem=undefined;
       break;
     } catch (error) {

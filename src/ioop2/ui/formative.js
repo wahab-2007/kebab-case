@@ -96,13 +96,13 @@ export function mountFormativeQuiz(root, quiz, { progress, persist, show, mark, 
     root.innerHTML = `<div class="stack">
       <p>Question ${attempt.position + 1} of ${attempt.ids.length} · ${Object.keys(attempt.submitted).length} submitted</p>
       <div data-formative-question></div>
+      <div data-formative-feedback aria-live="polite"></div>
       <div class="panel-actions">
         ${button('Previous question', 'secondary', `data-formative-prev ${attempt.position ? '' : 'disabled'}`)}
         ${done ? button(last ? 'See results' : 'Next question', 'primary', 'data-formative-next') :
           button('Submit answer', 'primary', 'data-formative-submit disabled')}
         ${backLink()}
       </div>
-      <div data-formative-feedback aria-live="polite"></div>
     </div>`;
     const mount = root.querySelector('[data-formative-question]');
     const check = root.querySelector('[data-formative-submit]');
@@ -112,10 +112,11 @@ export function mountFormativeQuiz(root, quiz, { progress, persist, show, mark, 
       onAnswer(answer) {
         if (!check) return;
         attempt.selection[question.id] = encodeFormativeAnswer(question, answer);
-        check.disabled = !exercise.canSubmit();
+        check.disabled = !canSubmit();
         persist();
       },
     });
+    const canSubmit = () => question.type === 'order' || exercise.canSubmit();
     const prompt = mount.querySelector('.q-prompt');
     prompt.tabIndex = -1;
     prompt.focus();
@@ -137,9 +138,9 @@ export function mountFormativeQuiz(root, quiz, { progress, persist, show, mark, 
       } else { attempt.position++; persist(); draw(); }
     };
     if (check) {
-      check.disabled = !exercise.canSubmit();
+      check.disabled = !canSubmit();
       check.onclick = () => {
-        if (!exercise.canSubmit() || Object.hasOwn(attempt.submitted, question.id)) return;
+        if (!canSubmit() || Object.hasOwn(attempt.submitted, question.id)) return;
         const answer = exercise.getAnswer();
         attempt.submitted[question.id] = encodeFormativeAnswer(question, answer);
         mark(question, gradeExercise(question, answer).correct, answer);

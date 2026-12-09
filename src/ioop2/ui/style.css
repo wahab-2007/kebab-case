@@ -275,3 +275,8 @@ html[data-text="larger"] { font-size: 124%; }
 .formative-option[data-mark="correct"] { border-color: var(--success); background: var(--success-surface); }
 .formative-option[data-mark="incorrect"] { border-color: var(--danger); background: var(--danger-surface); }
 .formative-option small { margin-inline-start: .4rem; }
+
+[data-formative-question] .q-reorder { grid-template-columns: minmax(0, 1fr); }
+[data-formative-question] .q-order-line code { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+[data-formative-question] .q-order-controls { flex: none; }
+[data-formative-question] .q-pairs select { min-width: 0; }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { formativeQuizzes } from '../../src/ioop2/curriculum/formative/index.js';
 
 export async function runFormativeBrowserChecks(browser, url) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -82,6 +83,31 @@ export async function runFormativeBrowserChecks(browser, url) {
     await submit();
     await click('See results');
     await page.getByText('4 / 4', { exact: true }).waitFor();
+    for (const quiz of formativeQuizzes.slice(2)) {
+      await page.goto(url + '#ioop2/formative/' + quiz.id);
+      await click('Start ' + quiz.title);
+      for (const [index, question] of quiz.questions.entries()) {
+        const field = page.locator('[data-formative-question]');
+        await field.locator('[data-exercise-id="' + question.id + '"]').waitFor();
+        assert.equal(await page.locator('.formative-review').count(), 0);
+        if (question.type === 'match') {
+          const selectors = field.getByRole('combobox');
+          assert.equal(await selectors.count(), question.options.length);
+          for (const [row, value] of question.answer.entries()) await selectors.nth(row).selectOption(String(value));
+        } else if (question.type === 'order') {
+          for (let row = question.options.length; row >= 2; row--) await click('Move line ' + row + ' up');
+        } else {
+          const inputs = field.getByRole(question.type === 'single' ? 'radio' : 'checkbox');
+          assert.equal(await inputs.count(), question.options.length);
+          for (const value of [].concat(question.answer)) await inputs.nth(value).check();
+        }
+        await submit();
+        await page.getByRole('heading', { name: 'Question ' + (index + 1) + ' · Correct', exact: true }).waitFor();
+        if (index < quiz.questions.length - 1) await next();
+      }
+      await click('See results');
+      await page.getByText('4 / 4', { exact: true }).waitFor();
+    }
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
