@@ -1,4 +1,4 @@
-import { appendJava, createCodeBlock, createCodeEditor } from './code.js';
+import { appendJava, createCodeBlock, createCodeEditor, createCodeSnippet } from './code.js';
 import { diagnoseAnswer, gradeExercise } from './grading.js';
 import { javaProseRenderer } from './inline-code.js';
 
@@ -320,7 +320,7 @@ export function mountExercise(container, exercise, {
   exam = false,
   showHint = true,
   initialAnswer,
-  prose = javaProseRenderer(exercise.code),
+  prose = javaProseRenderer(exercise.code, ...(exercise.snippets ?? []).map(item => item.code)),
 } = {}) {
   const name = `quest-exercise-${++exerciseNumber}`;
   const root = element('section', 'q-exercise');
@@ -347,6 +347,7 @@ export function mountExercise(container, exercise, {
   }
 
   if (exercise.code && !['blank', 'fix'].includes(exercise.type)) root.append(createCodeBlock(exercise.code));
+  for (const snippet of exercise.snippets ?? []) root.append(createCodeSnippet(snippet));
   if (exercise.diagram) root.append(element('pre', 'q-diagram', exercise.diagram));
   if (exercise.type === 'trace' && exercise.steps?.length) root.append(traceSteps(exercise.steps, prose));
 

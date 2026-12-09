@@ -1,4 +1,4 @@
-export function createCurriculum(lessons, challengeBank = {}, practice = {}, walkthroughs = {}, reviewQuestions = {}) {
+export function createCurriculum(lessons, challengeBank = {}, practice = {}, walkthroughs = {}, reviewQuestions = {}, formativeQuizzes = []) {
   const ordered = lessons.toSorted((a, b) => a.week - b.week || a.id.localeCompare(b.id)).map(lesson => {
     const position = Number(lesson.id.split('-')[1]);
     const applied = practice[lesson.id];
@@ -19,8 +19,11 @@ export function createCurriculum(lessons, challengeBank = {}, practice = {}, wal
   for (const exercises of Object.values(challengeBank)) {
     for (const exercise of exercises) exerciseIndex.set(exercise.id, { exercise, lesson: byId.get(exercise.lessonId) });
   }
+  for (const quiz of formativeQuizzes) {
+    for (const exercise of quiz.questions) exerciseIndex.set(exercise.id, { exercise, lesson: byId.get(exercise.lessonId) });
+  }
   return {
-    ordered, byId, exerciseIndex, challengeBank,
+    ordered, byId, exerciseIndex, challengeBank, formativeQuizzes,
     inWeek: week => ordered.filter(lesson => lesson.week === week),
   };
 }

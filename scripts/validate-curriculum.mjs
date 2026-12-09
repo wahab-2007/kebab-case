@@ -91,7 +91,26 @@ assert.deepEqual(Object.keys(walkthroughs).sort(), [...knownLessons].filter(id =
 for (const [id, paragraphs] of Object.entries(walkthroughs)) {
   assert.ok(paragraphs.length >= 2 && paragraphs.every(populated), id + ' walkthrough paragraphs');
 }
-assert.equal(curriculum.exerciseIndex.size, prompts.size + challengeIds.size, 'Unique exercise identifiers');
+const formativeIds = new Set();
+const quizzes = new Set();
+for (const quiz of curriculum.formativeQuizzes) {
+  assert.ok(/^[a-h]$/.test(quiz.id) && !quizzes.has(quiz.id), 'Unique formative quiz identifier');
+  quizzes.add(quiz.id);
+  assert.equal(quiz.questions.length, 4, quiz.title + ' question count');
+  assert.ok(populated(quiz.title) && populated(quiz.topic), quiz.id + ' title and topic');
+  for (const [index, exercise] of quiz.questions.entries()) {
+    assert.equal(exercise.id, `formative-${quiz.id}-${index + 1}`, 'Consecutive formative exercise IDs');
+    assert.equal(curriculum.byId.get(exercise.lessonId)?.week, quiz.week, exercise.id + ' related lesson');
+    assert.ok(['single', 'multi'].includes(exercise.type), exercise.id + ' question type');
+    assert.ok(exercise.feedback.length === exercise.options.length && exercise.feedback.every(populated), exercise.id + ' option explanations');
+    for (const snippet of [...(exercise.snippets ?? []), ...(exercise.examples ?? [])]) {
+      assert.ok(populated(snippet.title) && populated(snippet.code), exercise.id + ' Java snippet');
+    }
+    validateExercise(exercise);
+    formativeIds.add(exercise.id);
+  }
+}
+assert.equal(curriculum.exerciseIndex.size, prompts.size + challengeIds.size + formativeIds.size, 'Unique exercise identifiers');
 assert.ok(curriculum.exerciseIndex.size >= 600, 'At least 600 original exercises');
 assert.deepEqual([...uniqueTypes].sort(), [...supportedTypes].sort(), 'All formats covered by course content');
-console.log(`Curriculum: ${curriculum.ordered.length} checkpoints including ${curriculum.inWeek(0).length} beginner lessons, ${prompts.size} lesson exercises (${appliedCount} applied and trace questions), ${challengeIds.size} original challenge exercises, ${uniqueTypes.size} formats.`);
+console.log(`Curriculum: ${curriculum.ordered.length} checkpoints including ${curriculum.inWeek(0).length} beginner lessons, ${prompts.size} lesson exercises (${appliedCount} applied and trace questions), ${challengeIds.size} original challenge exercises, ${formativeIds.size} formative questions, ${uniqueTypes.size} formats.`);

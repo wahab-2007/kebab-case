@@ -45,6 +45,15 @@ function lineNumbers(value) {
   return value.split('\n').map((_, index) => index + 1).join('\n');
 }
 
+export function createCodeSnippet({ title, code }) {
+  const snippet = document.createElement('div');
+  snippet.className = 'stack';
+  const caption = document.createElement('p');
+  caption.textContent = title;
+  snippet.append(caption, createCodeBlock(code));
+  return snippet;
+}
+
 export function createCodeBlock(source, { numbers = true } = {}) {
   const box = document.createElement('div');
   box.className = 'q-code';

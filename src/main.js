@@ -119,7 +119,7 @@ function updateNavigation(page, section) {
   }
   const local=root.querySelector('.course-nav');
   if (!local) return;
-  const tab=['lesson','continuous'].includes(section) || (page==='af2' && section==='learn')?'':section==='boss'?'exam':section??'';
+  const tab=['lesson','continuous'].includes(section) || (page==='af2' && section==='learn')?'':['boss','formative'].includes(section)?'exam':section??'';
   for (const anchor of local.querySelectorAll('[data-tab]')) {
     if (anchor.dataset.tab===tab) anchor.setAttribute('aria-current','page');
     else anchor.removeAttribute('aria-current');
