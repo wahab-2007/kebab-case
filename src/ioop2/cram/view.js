@@ -1,3 +1,4 @@
+import "./cram.css";
 import { button, escape, header } from '../../shared/ui.js';
 import { createCodeBlock } from '../exercises/code.js';
 import { orderedChoices } from './adapt.js';
