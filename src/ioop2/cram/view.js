@@ -4,6 +4,7 @@ import { buildCramBank } from './bank.js';
 import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
 import { bindCramMenu, menuMarkup } from './menu.js';
 import { modes, planCram } from './plan.js';
+import { rulesMarkup } from './rules.js';
 import { logCramAnswer } from './save.js';
 import { mountTrace } from './trace.js';
 import { fixtures } from './fixtures/index.js';
@@ -59,6 +60,16 @@ export function showCram(ctx,curriculum) {
     bindCramMenu(root,{start,resume});
   }
 
+  function bindRulePractice() {
+    for (const control of root.querySelectorAll('[data-rule-lesson]')) {
+      control.onclick=()=>{
+        if (session.complete || window.confirm('Start a new session for this topic? Your answer history will be saved.')) {
+          start({mode:'learn',related:control.dataset.ruleLesson});
+        }
+      };
+    }
+  }
+
   function draw(focus=false) {
     stopClock();
     stopTrace();
@@ -100,7 +111,8 @@ export function showCram(ctx,curriculum) {
         </form>
         ${reveal?explanationMarkup(question,reply):''}
         ${reveal&&question.trace?'<div data-cram-trace></div>':''}
-      </section>`;
+      </section>${rulesMarkup(session,questions)}`;
+    bindRulePractice();
     if (question.code) root.querySelector('[data-cram-code]').append(createCodeBlock(question.code));
     const trace=root.querySelector('[data-cram-trace]');
     if (trace) stopTrace=mountTrace(trace,question);
@@ -220,8 +232,9 @@ export function showCram(ctx,curriculum) {
       ${reviewQuestionsMarkup(session,questions)}
       <div class="row">${button('Back to Exam Cram','primary','data-cram-menu')}
         ${button('Review all answers','secondary','data-cram-all')}
-        ${session.mode==='weak'?button('Continue weak-topic practice','secondary','data-cram-weak'):''}</div></section>`;
+        ${session.mode==='weak'?button('Continue weak-topic practice','secondary','data-cram-weak'):''}</div></section>${rulesMarkup(session,questions)}`;
     root.querySelector('[data-cram-menu]').onclick=menu;
+    bindRulePractice();
     for (const control of root.querySelectorAll('[data-cram-review], [data-cram-all]')) control.onclick=()=>{
       session.review=true;
       moveCram(session,control.dataset.cramReview?session.ids.indexOf(control.dataset.cramReview):0);
