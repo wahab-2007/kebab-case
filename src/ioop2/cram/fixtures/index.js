@@ -1,3 +1,4 @@
 import { foundations } from './foundations.js';
 
-export const fixtures=[...foundations];
+import { collections } from './collections.js';
+export const fixtures=[...foundations,...collections];
