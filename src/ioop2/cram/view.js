@@ -56,8 +56,9 @@ export function showCram(ctx,curriculum) {
     stopClock();
     stopTrace();
     root.onkeydown=null;
-    root.innerHTML=menuMarkup(bank,progress.active);
-    bindCramMenu(root,{start,resume});
+    const bookmarks=progress.bookmarks.filter(id=>questions.has(id));
+    root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)));
+    bindCramMenu(root,{start,resume,bookmarks});
   }
 
   function bindRulePractice() {
@@ -104,7 +105,7 @@ export function showCram(ctx,curriculum) {
             ${button('Previous question','secondary',`data-cram-prev ${session.position?'':'disabled'}`)}
             ${button(reveal||reply?.checked?'Next question':'Skip question','secondary','data-cram-next')}
             ${!session.complete?button('Finish session','secondary','data-cram-finish'):button('Results','secondary','data-cram-results')}
-            ${button(progress.bookmarks.includes(question.id)?'Remove bookmark':'Bookmark question','small','data-cram-bookmark')}
+            ${button(progress.bookmarks.includes(question.id)?'Remove bookmark':'Bookmark question','small',`data-cram-bookmark aria-pressed="${progress.bookmarks.includes(question.id)}"`)}
             ${reveal&&!mock&&!session.complete?button('Retry question','small','data-cram-retry'):''}
             ${button('Cram menu','small','data-cram-menu')}
           </div>
@@ -170,6 +171,7 @@ export function showCram(ctx,curriculum) {
       const index=progress.bookmarks.indexOf(question.id);
       if (index>=0) progress.bookmarks.splice(index,1);
       else progress.bookmarks.push(question.id);
+      bookmark.setAttribute('aria-pressed',String(index<0));
       bookmark.textContent=index>=0?'Bookmark question':'Remove bookmark';
       store();
     };

@@ -35,8 +35,8 @@ const tricky=new Set(['trace','output','multi','bug','mixed']);
 const priority=question=>Number(question.assessment)*3+Number(tricky.has(question.kind))*2+
   Number(question.difficulty!=='foundation');
 
-export function planCram(bank,{mode,week=0,count=0,lessons={},history={},random=Math.random,avoid=[],related}={}) {
-  let pool=bank.filter(item=>(!week||item.week===week)&&(!related||item.lessonId===related));
+export function planCram(bank,{mode,week=0,count=0,lessons={},history={},random=Math.random,avoid=[],related,only}={}) {
+  let pool=bank.filter(item=>(!week||item.week===week)&&(!related||item.lessonId===related)&&(!only||only.includes(item.id)));
   if (mode==='yield') {
     pool=interleave(shuffled(pool,random).sort((a,b)=>priority(b)-priority(a)),item=>item.week);
   } else if (mode==='mock') {

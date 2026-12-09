@@ -2,10 +2,13 @@ import { button, escape, header } from '../../shared/ui.js';
 import { weeks } from '../curriculum/weeks.js';
 import { modes } from './plan.js';
 
-export function menuMarkup(bank,active) {
+export function menuMarkup(bank,active,bookmarks) {
   return `${header('Exam Cram')}<section class="paper stack cram-hub">
     <p>${bank.length} Java questions spanning all nine teaching weeks.</p>
     ${active?`<div class="row">${button(active.complete?'Review last session':'Resume session','primary','data-cram-resume')}</div>`:''}
+    ${bookmarks.length?`<details class="card"><summary>Bookmarked questions · ${bookmarks.length}</summary>
+      <ul>${bookmarks.map(question=>`<li>${button(question.prompt,'small',`data-cram-saved="${escape(question.id)}"`)}</li>`).join('')}</ul>
+      ${button('Practice all bookmarks','secondary','data-cram-bookmarks')}</details>`:''}
     <form class="stack" data-cram-setup>
       <label class="field" for="cram-mode">Study mode</label>
       <select id="cram-mode" name="mode">${Object.entries(modes).map(([id,mode])=>`<option value="${id}">${mode.title}</option>`).join('')}</select>
@@ -25,7 +28,7 @@ export function menuMarkup(bank,active) {
     </form></section>`;
 }
 
-export function bindCramMenu(root,{start,resume}) {
+export function bindCramMenu(root,{start,resume,bookmarks}) {
   const form=root.querySelector('[data-cram-setup]');
   function update() {
     const mode=form.elements.mode.value;
@@ -45,5 +48,8 @@ export function bindCramMenu(root,{start,resume}) {
   };
   const resumeButton=root.querySelector('[data-cram-resume]');
   if (resumeButton) resumeButton.onclick=resume;
+  for (const control of root.querySelectorAll('[data-cram-saved], [data-cram-bookmarks]')) {
+    control.onclick=()=>start({mode:'learn',only:control.dataset.cramSaved?[control.dataset.cramSaved]:bookmarks});
+  }
   update();
 }
