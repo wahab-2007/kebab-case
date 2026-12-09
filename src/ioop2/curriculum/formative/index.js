@@ -1,3 +1,4 @@
+import { quizA } from './a.js';
 import { quizB } from './b.js';
 
-export const formativeQuizzes = [quizB];
+export const formativeQuizzes = [quizA, quizB];

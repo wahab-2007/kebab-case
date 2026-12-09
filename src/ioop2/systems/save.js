@@ -27,6 +27,7 @@ export function freshSave() {
     bookmarks: [],
     exams: [],
     assessment: null,
+    formative: {},
     cram: cleanCramProgress(),
     seen: [],
     correctedIds: [],
@@ -113,6 +114,8 @@ export function importSave(text) {
   save.settings.textSize = choose(raw.settings.textSize, ['normal', 'large', 'larger'], 'normal');
   save.settings.theme = typeof raw.settings.theme === 'string' ? raw.settings.theme.slice(0,40) : 'astro';
   save.cram = cleanCramProgress(raw.cram);
+  save.formative = Object.fromEntries(Object.entries(sanitiseEntries(raw.formative, value => record(value) ? sanitiseJson(value) : undefined))
+    .filter(([id]) => /^[a-h]$/.test(id)));
   save.assessment = record(raw.assessment) ? sanitiseJson(raw.assessment) : null;
   save.seen = safeIds(raw.seen);
   save.correctedIds = safeIds(raw.correctedIds);

@@ -1,0 +1,32 @@
+import { formativeQuestion as q } from './model.js';
+
+export const quizA = {
+  id: 'a', title: 'Quiz A', week: 2, topic: 'Objects and primitive types',
+  questions: [
+    q('a-1', 'w2-01', 'multi', 'In Java, which of the following are characteristics of an int? Select two.',
+      ['A. It holds a reference to a number.', 'B. It is a class.', 'C. It holds the actual value of a number.', 'D. You can use operators on it.'],
+      [2, 3], 'An `int` is a primitive that represents an integer value directly. Use operators such as `+`, `-`, `*` and `/` to calculate with integers.',
+      ['An `int` variable keeps the number itself. An `Integer` variable can hold a reference to a wrapper object.',
+       '`Integer` is a class. `int` is a primitive.', 'For example, `int seats = 4;` stores the value 4.', '`seats + 2` computes 6 when `seats` holds 4.']),
+    q('a-2', 'w2-03', 'multi', 'Which of the following statements about strings in Java are true?',
+      ['A. Strings can be manipulated with the + operator.', 'B. Strings store their text as an array of characters.',
+       'C. Strings are built into Java at a fundamental level.', 'D. Strings can use the - operator to remove the content of one string from another.'],
+      [0, 1, 2], '`+` concatenates strings. Java also has literal syntax such as `"tea"` for creating text. The quiz models a string as an ordered sequence of characters.',
+      ['`"a" + "b"` produces `"ab"`.', 'The course models the text as a sequence of characters. Its physical storage depends on the implementation.',
+       'String literals and concatenation have language support, even though `String` is a reference type.', 'Java does not define subtraction on strings. Use a text operation such as `replace()` for a suitable task.'],
+      { clarification: 'Modern Java can store strings using byte arrays internally. A `String` is immutable. Concatenation yields a string and leaves the original text unchanged.' }),
+    q('a-3', 'w2-07', 'multi', 'Imagine that we have a class called Car. Which four of the following would make sense to be attributes of it when following an object-oriented design paradigm?',
+      ['A. `road`', 'B. `paintColour`', 'C. `currentRoad`', 'D. `engine`', 'E. `insuranceStatus`'],
+      [1, 2, 3, 4], 'Choose fields that describe the state, properties or parts of an individual car. A specific name makes it easier to understand what a field holds.',
+      ['A road exists independently. The more precise field name `currentRoad` explains what relationship this car has to a road.',
+       'Each car can have its own paint colour.', 'This describes the road the car is on now.', 'A car can hold a reference to an engine object.',
+       'An individual car can have an insurance status.']),
+    q('a-4', 'w2-09', 'order', 'Sort the following access levels from most visible and accessible to least visible and accessible.',
+      ['public', 'protected', 'default', 'private'], [0, 1, 2, 3],
+      'For members of a class, start with the broadest visibility and narrow the set of code allowed to use the member at each step.',
+      ['`public` allows access wherever the declaring type is accessible.',
+       '`protected` allows same-package access and subclass access across packages under Java’s protected receiver rules.',
+       'Default or package-private access allows access in the same package. Leave out the access modifier to get it.',
+       '`private` restricts access to the declaring top-level class and its nested types.']),
+  ],
+};

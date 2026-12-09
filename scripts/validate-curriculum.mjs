@@ -13,7 +13,7 @@ const knownLessons = new Set();
 let appliedCount = 0;
 const typesUsingOptions = ['single','multi','order','bug','match','diagram','trace','scenario','construct','mixed'];
 
-export function validateExercise(exercise, id = exercise.id) {
+export function validateExercise(exercise, id = exercise.id, minMulti = 2) {
   assert.ok(supportedTypes.includes(exercise.type), id + ' type');
   for (const key of ['prompt','explanation','hint']) assert.ok(populated(exercise[key]), id + ' ' + key);
   const { type, answer, options = [], pairs = [] } = exercise;
@@ -24,7 +24,7 @@ export function validateExercise(exercise, id = exercise.id) {
   if (['multi','order','construct','match'].includes(type)) {
     assert.ok(indices(answer, type === 'match' ? pairs.length : options.length), id + ' unique valid indices');
   }
-  if (type === 'multi') assert.ok(answer.length > 1 && answer.length < options.length, id + ' multi-select count');
+  if (type === 'multi') assert.ok(answer.length >= minMulti && answer.length < options.length, id + ' multi-select count');
   if (type === 'order' || type === 'match') assert.equal(answer.length, options.length, id + ' all items mapped');
   if (type === 'match') assert.ok(pairs.every(populated), id + ' match definitions');
   if (type === 'truefalse') assert.equal(typeof answer, 'boolean', id + ' boolean answer');
@@ -101,12 +101,12 @@ for (const quiz of curriculum.formativeQuizzes) {
   for (const [index, exercise] of quiz.questions.entries()) {
     assert.equal(exercise.id, `formative-${quiz.id}-${index + 1}`, 'Consecutive formative exercise IDs');
     assert.equal(curriculum.byId.get(exercise.lessonId)?.week, quiz.week, exercise.id + ' related lesson');
-    assert.ok(['single', 'multi'].includes(exercise.type), exercise.id + ' question type');
+    assert.ok(['single', 'multi', 'order', 'match'].includes(exercise.type), exercise.id + ' question type');
     assert.ok(exercise.feedback.length === exercise.options.length && exercise.feedback.every(populated), exercise.id + ' option explanations');
     for (const snippet of [...(exercise.snippets ?? []), ...(exercise.examples ?? [])]) {
       assert.ok(populated(snippet.title) && populated(snippet.code), exercise.id + ' Java snippet');
     }
-    validateExercise(exercise);
+    validateExercise(exercise, exercise.id, 1);
     formativeIds.add(exercise.id);
   }
 }

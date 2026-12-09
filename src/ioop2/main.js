@@ -16,7 +16,7 @@ import { showLab } from './lab.js';
 import { assessmentDraft, mountAssessment } from './assessment.js';
 import { recordJavaAnswer } from './progress.js';
 import { conceptNotesMarkup, formatAnswer, launchLearning, resultsMarkup, walkthroughMarkup } from './ui/learning.js';
-import { formativeIntroMarkup, formativeListMarkup, showFormativeResults } from './ui/formative.js';
+import { formativeListMarkup, mountFormativeQuiz } from './ui/formative.js';
 import { bindGlossary, glossaryMarkup, markGlossaryTerms, mountGlossaryTooltip } from './ui/glossary.js';
 
 const { ordered: allLessons, byId, exerciseIndex, formativeQuizzes } = curriculum;
@@ -289,34 +289,26 @@ export async function show(ctx) {
     cleanPanel();
     if (!quiz) {
       showPanel('IOOP2', 'Formative quizzes');
-      content.innerHTML = formativeListMarkup(formativeQuizzes);
+      content.innerHTML = formativeListMarkup(formativeQuizzes, save.formative);
       route('formative');
       return;
     }
-    const key = 'formative-' + quiz.id;
-    const title = quiz.title + ' · ' + quiz.topic;
-    showPanel('Week ' + quiz.week, title);
-    content.innerHTML = formativeIntroMarkup(quiz, save.assessment?.key === key);
-    content.querySelector('[data-formative-start]').onclick = start;
     route('formative/' + quiz.id);
-
-    function start() {
-      beginAssessment(key, title, quiz.questions, 0, summary => {
-        cleanPanel();
-        ctx.save({ study: true });
-        showPanel(quiz.title, quiz.title + ' results', true);
-        showFormativeResults(content, quiz, summary, start);
-        for (const review of content.querySelectorAll('.formative-review')) markGlossaryTerms(review);
-      });
-    }
+    mountFormativeQuiz(content, quiz, {
+      progress: save.formative,
+      persist,
+      show: (title, learning) => showPanel('Week ' + quiz.week + ' · ' + quiz.topic, title, learning),
+      mark: (question, correct, answer) => {
+        recordJavaAnswer(ctx, question, exerciseIndex.get(question.id)?.lesson, correct, true, answer);
+        ctx.play(correct ? 'correct' : 'wrong');
+      },
+      markTerms: markGlossaryTerms,
+    });
   }
 
   function beginAssessment(key,title,questions,seconds,finish) {
     const previous=save.assessment;
-    const fixedQuiz = key.startsWith('formative-') ? formativeById.get(key.slice('formative-'.length)) : undefined;
-    const resume=previous?.key===key && Array.isArray(previous.questions) && previous.questions.length>0 && previous.questions.length<=110 &&
-      (!fixedQuiz || previous.questions.length===fixedQuiz.questions.length &&
-        fixedQuiz.questions.every((question,index)=>question.id===previous.questions[index]));
+    const resume=previous?.key===key && Array.isArray(previous.questions) && previous.questions.length>0 && previous.questions.length<=110;
     let draft=resume?previous:null;
     if (draft) {
       questions=draft.questions.map(id=>exerciseIndex.get(id)?.exercise);
@@ -326,7 +318,7 @@ export async function show(ctx) {
       draft.flags=questions.map((_,i)=>draft.flags?.[i]===true);
       draft.deadline=Number.isFinite(draft.deadline)&&draft.deadline>=0?draft.deadline:0;
     }
-    if (!draft && previous && (!fixedQuiz || previous.key!==key)) {
+    if (!draft && previous) {
       const confirm=document.createElement('dialog');
       confirm.className='paper';
       confirm.innerHTML='<form method="dialog" class="stack"><h2>Replace the unfinished assessment?</h2><p>You can cancel and resume the saved assessment instead.</p><div class="row"><button class="button" value="cancel">Cancel</button><button class="button primary" value="replace">Replace assessment</button></div></form>';

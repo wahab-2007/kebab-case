@@ -270,3 +270,8 @@ html[data-text="larger"] { font-size: 124%; }
 .learning .panel-content { min-width:0; }
 .lesson-pane { min-height:0; }
 }
+
+.formative-option { padding: .45rem .65rem; border-inline-start: .2rem solid var(--line); }
+.formative-option[data-mark="correct"] { border-color: var(--success); background: var(--success-surface); }
+.formative-option[data-mark="incorrect"] { border-color: var(--danger); background: var(--danger-surface); }
+.formative-option small { margin-inline-start: .4rem; }
