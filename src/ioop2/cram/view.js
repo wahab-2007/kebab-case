@@ -10,6 +10,7 @@ import { bindCramMenu, menuMarkup } from './menu.js';
 import { modes, planCram, priorLessonMisses } from './plan.js';
 import { rulesMarkup } from './rules.js';
 import { logCramAnswer } from './save.js';
+import { verifiedSnapshotTrace } from './snapshots.js';
 import { mountTrace } from './trace.js';
 import { fixtures } from './fixtures/index.js';
 import { attachFixtures } from './fixtures/model.js';
@@ -102,6 +103,11 @@ export function showCram(ctx,curriculum) {
     const mock=session.mode==='mock';
     const reveal=session.review||(!mock&&reply?.checked);
     const score=cramScore(session);
+    const scriptedWalkthrough=question.steps?.length?{walkthrough:true,steps:question.steps.map(step=>({
+      why:[step.label,step.state,step.description].filter(Boolean).join(' · '),state:{},
+    }))}:null;
+    const recording=reveal&&question.code?verifiedSnapshotTrace(question.id,question.code):null;
+    const traceData=reveal?(question.trace??recording??scriptedWalkthrough):null;
     const choices=orderedChoices(question);
     const selected=reveal?(reply?.answer??[]):session.selection;
     root.innerHTML=`${header('Exam Cram',modes[session.mode].title)}
@@ -133,12 +139,12 @@ export function showCram(ctx,curriculum) {
           </div>
         </form>
         ${reveal?explanationMarkup(question,reply):''}
-        ${reveal&&question.trace?'<div data-cram-trace></div>':''}
+        ${traceData?'<div data-cram-trace></div>':''}
       </section>${rulesMarkup(session,questions)}`;
     bindRulePractice();
     if (question.code) root.querySelector('[data-cram-code]').append(createCodeBlock(question.code));
     const trace=root.querySelector('[data-cram-trace]');
-    if (trace) stopTrace=mountTrace(trace,question);
+    if (trace) stopTrace=mountTrace(trace,question.code,traceData);
     root.querySelector('[data-cram-example]')?.append(createCodeBlock(question.example.code));
     markGlossaryTerms(root.querySelector('.cram-explanation'));
     const form=root.querySelector('[data-cram-form]');

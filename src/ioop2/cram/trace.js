@@ -12,15 +12,16 @@ export function traceFrames(steps) {
   });
 }
 
-export function mountTrace(root,question) {
-  const frames=traceFrames(question.trace.steps);
+export function mountTrace(root,source,trace) {
+  const { walkthrough=false,snapshots=false }=trace;
+  const frames=traceFrames(trace.steps);
   let index=0;
   let timer;
   root.innerHTML=`<details class="card execution-trace">
-    <summary>Execution visualiser</summary>
+    <summary>${walkthrough?'Guided walkthrough':'Execution visualiser'}</summary>
     <div class="stack">
-      <p class="muted">Step through a precomputed execution of this snippet.</p>
-      <div class="trace-layout"><pre class="trace-code" data-trace-code tabindex="0" aria-label="Java trace code"></pre>
+      <p class="muted">${walkthrough?'Work through the reasoning in the scenario.':snapshots?'Watch the lines Java reached. Each snapshot shows local values just before the highlighted line runs.':'Step through a precomputed execution of this snippet.'}</p>
+      <div class="${source?'trace-layout':'stack'}">${source?'<pre class="trace-code" data-trace-code tabindex="0" aria-label="Java trace code"></pre>':''}
         <div class="stack trace-state" data-trace-state aria-live="polite"></div></div>
       <div class="row">
         ${button('Previous step','small','data-step-prev')}
@@ -30,7 +31,7 @@ export function mountTrace(root,question) {
         ${button('Restart execution','small','data-step-reset')}
       </div>
       <details class="card"><summary>Show complete explanation</summary>
-        <div><ol>${frames.map(frame=>`<li>Line ${frame.line} · ${escape(frame.why)}</li>`).join('')}</ol></div>
+        <div><ol>${frames.map(frame=>`<li>${frame.line?`Line ${frame.line} · `:''}${escape(frame.why)}</li>`).join('')}</ol></div>
       </details>
     </div></details>`;
   const code=root.querySelector('[data-trace-code]');
@@ -39,7 +40,7 @@ export function mountTrace(root,question) {
   const next=root.querySelector('[data-step-next]');
   const play=root.querySelector('[data-step-play]');
   const pause=root.querySelector('[data-step-pause]');
-  const lines=question.code.split('\n').map((source,i)=>{
+  const lines=(source?source.split('\n'):[]).map((source,i)=>{
     const line=document.createElement('code');
     line.className='trace-line';
     const number=document.createElement('span');
@@ -60,18 +61,18 @@ export function mountTrace(root,question) {
       if (i+1===frame.line) line.setAttribute('aria-current','step');
       else line.removeAttribute('aria-current');
     }
-    state.innerHTML=`<small>Step ${index+1} of ${frames.length} · Line ${frame.line}</small><p>${escape(frame.why)}</p>
-      <div><h3>Values and references</h3><dl>${Object.entries(frame.state).map(([key,value])=>`<div><dt><code>${escape(key)}</code></dt>
-      <dd><code>${escape(value)}</code>${frame.changed.includes(key)?' <small>changed</small>':''}</dd></div>`).join('')||'<div>No local values yet.</div>'}</dl></div>
+    state.innerHTML=`<small>Step ${index+1} of ${frames.length}${frame.line?` · Line ${frame.line}`:walkthrough?'':' · Complete'}</small><p>${escape(frame.why)}</p>
+      ${walkthrough?'':`<div><h3>Values and references</h3><dl>${Object.entries(frame.state).map(([key,value])=>`<div><dt><code>${escape(key)}</code></dt>
+      <dd><code>${escape(value)}</code>${frame.changed.includes(key)?' <small>changed</small>':''}</dd></div>`).join('')||'<div>No local values yet.</div>'}</dl></div>`}
       ${frame.stack?`<div><h3>Call stack</h3><p>${frame.stack.map(escape).join(' → ')}</p></div>`:''}
-      <div><h3>Console</h3><pre class="q-code">${escape(frame.output||'(nothing printed yet)')}</pre></div>
+      ${walkthrough?'':`<div><h3>Console</h3><pre class="q-code">${escape(frame.output||'(nothing printed yet)')}</pre></div>`}
       ${frame.error?`<p class="feedback error">${escape(frame.error)}</p>`:''}`;
     previous.disabled=index===0;
     next.disabled=index===frames.length-1;
     play.disabled=Boolean(timer)||next.disabled;
     pause.disabled=!timer;
     const activeLine=lines[frame.line-1];
-    if (activeLine.offsetTop<code.scrollTop || activeLine.offsetTop+activeLine.offsetHeight>code.scrollTop+code.clientHeight) {
+    if (activeLine&&(activeLine.offsetTop<code.scrollTop || activeLine.offsetTop+activeLine.offsetHeight>code.scrollTop+code.clientHeight)) {
       code.scrollTop=Math.max(0,activeLine.offsetTop-code.clientHeight/2);
     }
   }
