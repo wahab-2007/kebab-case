@@ -51,3 +51,11 @@ export function correctChoice(question,selection) {
     Array.isArray(answer) && selection.length===answer.length &&
     new Set(selection).size===selection.length && answer.every(index=>selection.includes(index)));
 }
+
+export function orderedChoices(question) {
+  const indices=question.options.map((_,index)=>index);
+  if (question.exercise?.type!=='output') return indices;
+  const hash=[...question.id].reduce((value,char)=>Math.imul(value,31)+char.charCodeAt(0),0)>>>0;
+  const offset=hash%indices.length;
+  return [...indices.slice(offset),...indices.slice(0,offset)];
+}

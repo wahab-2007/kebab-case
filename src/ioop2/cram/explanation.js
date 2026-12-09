@@ -1,4 +1,5 @@
 import { button, escape } from '../../shared/ui.js';
+import { orderedChoices } from './adapt.js';
 
 export function optionFeedback(question,index) {
   const option=question.options[index];
@@ -12,9 +13,10 @@ export function optionFeedback(question,index) {
 }
 
 export function explanationMarkup(question,reply) {
-  const correct=question.answer.map(index=>String.fromCharCode(65+index)+' — '+escape(question.options[index].text)).join(' · ');
+  const choices=orderedChoices(question);
+  const correct=question.answer.map(index=>String.fromCharCode(65+choices.indexOf(index))+' — '+escape(question.options[index].text)).join(' · ');
   const terms=question.concepts.slice(0,3);
-  const focus=question.hint || question.notes?.[0];
+  const focus=question.trace?null:question.hint || question.notes?.[0];
   return `<div class="feedback ${reply?.correct?'':'error'}" role="status">
       <strong>${reply?.checked?(reply.correct?'Correct':'Incorrect'):'Unanswered'}</strong>
       <p>Correct answer: ${correct}</p><p>${escape(question.explanation)}</p>
@@ -25,12 +27,13 @@ export function explanationMarkup(question,reply) {
         <div><h3>What to look for</h3><p>${escape(terms.join(' · ')||question.topic)}</p></div>
         <ol>
           ${focus?`<li>${escape(focus)}</li>`:''}
+          ${question.trace?.steps.map(step=>`<li><strong>Line ${step.line}</strong> ${escape(step.why)}</li>`).join('')??''}
           ${question.steps?.map(step=>`<li><strong>${escape(step.label)}</strong> ${escape(step.state)} ${escape(step.description??'')}</li>`).join('')??''}
           <li>${escape(question.explanation)}</li>
         </ol>
         <p><strong>Remember</strong> ${escape(question.rule||question.notes?.[0]||question.explanation)}</p>
         <details><summary>Why each choice fits or misses</summary>
-          <ul>${question.options.map((option,index)=>`<li><strong>${String.fromCharCode(65+index)} · ${escape(option.text)}</strong>
+          <ul>${choices.map((index,position)=>`<li><strong>${String.fromCharCode(65+position)} · ${escape(question.options[index].text)}</strong>
             <p>${escape(optionFeedback(question,index))}</p></li>`).join('')}</ul>
         </details>
         ${!question.code&&question.example?.code?`<details><summary>Related Java example</summary>

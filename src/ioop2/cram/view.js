@@ -1,5 +1,6 @@
 import { button, escape, header } from '../../shared/ui.js';
 import { createCodeBlock } from '../exercises/code.js';
+import { orderedChoices } from './adapt.js';
 import { showCheatSheet } from './cheat-sheet.js';
 import { buildCramBank } from './bank.js';
 import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
@@ -93,6 +94,7 @@ export function showCram(ctx,curriculum) {
     const mock=session.mode==='mock';
     const reveal=session.review||(!mock&&reply?.checked);
     const score=cramScore(session);
+    const choices=orderedChoices(question);
     const selected=reveal?(reply?.answer??[]):session.selection;
     root.innerHTML=`${header('Exam Cram',modes[session.mode].title)}
       <div class="row cram-status">
@@ -109,8 +111,8 @@ export function showCram(ctx,curriculum) {
         <form data-cram-form class="stack">
           <fieldset class="cram-options" ${reveal?'disabled':''}>
             <legend>${question.multi?'Select all correct answers':'Choose one answer'}</legend>
-            ${question.options.map(({text},index)=>`<label class="cram-option"><input name="answer" type="${question.multi?'checkbox':'radio'}" value="${index}"
-              ${selected.includes(index)?'checked':''}><span>${String.fromCharCode(65+index)}.</span><span>${escape(text)}</span></label>`).join('')}
+            ${choices.map((index,position)=>`<label class="cram-option"><input name="answer" type="${question.multi?'checkbox':'radio'}" value="${index}"
+              ${selected.includes(index)?'checked':''}><span>${String.fromCharCode(65+position)}.</span><span>${escape(question.options[index].text)}</span></label>`).join('')}
           </fieldset>
           <div class="row">
             <button class="button primary" type="submit" ${reveal?'hidden':''} ${session.selection.length?'':'disabled'}>${mock?'Save answer':'Submit answer'}</button>
