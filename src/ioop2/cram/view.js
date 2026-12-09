@@ -4,7 +4,7 @@ import { showCheatSheet } from './cheat-sheet.js';
 import { buildCramBank } from './bank.js';
 import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
 import { bindCramMenu, menuMarkup } from './menu.js';
-import { modes, planCram } from './plan.js';
+import { modes, planCram, priorLessonMisses } from './plan.js';
 import { rulesMarkup } from './rules.js';
 import { logCramAnswer } from './save.js';
 import { mountTrace } from './trace.js';
@@ -35,7 +35,7 @@ export function showCram(ctx,curriculum) {
   }
 
   function start(options) {
-    const queue=planCram(bank,{...options,history:progress.topics,lessons:save.review,avoid:progress.recent});
+    const queue=planCram(bank,{...options,history:progress.topics,lessons:priorLessonMisses(save.review,curriculum.exerciseIndex),avoid:progress.recent});
     if (!queue.length) return false;
     session=createCramSession(options.mode,queue,options.seconds);
     store();
@@ -58,7 +58,14 @@ export function showCram(ctx,curriculum) {
     stopTrace();
     root.onkeydown=null;
     const bookmarks=progress.bookmarks.filter(id=>questions.has(id));
-    root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)));
+    const misses=priorLessonMisses(save.review,curriculum.exerciseIndex);
+    const weakTopics=curriculum.ordered.filter(lesson=>lesson.week)
+      .map(lesson=>({title:lesson.title,weight:(progress.topics[lesson.id]?.weakness??0)+
+        ((progress.topics[lesson.id]?.streak??0)>=2?0:misses[lesson.id]??0)}))
+      .filter(topic=>topic.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,3).map(topic=>topic.title);
+    const weakness=weakTopics.length?'Recent topics to revisit · '+weakTopics.join(' · '):
+      'Start with a mixed round. Weak Topics will adapt as you answer.';
+    root.innerHTML=menuMarkup(bank,progress.active,bookmarks.map(id=>questions.get(id)),weakness);
     bindCramMenu(root,{start,resume,bookmarks});
     root.querySelector('[data-cram-sheet]').onclick=()=>showCheatSheet(root,curriculum,{
       back:menu,

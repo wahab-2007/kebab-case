@@ -2,7 +2,7 @@ import { button, escape, header } from '../../shared/ui.js';
 import { weeks } from '../curriculum/weeks.js';
 import { modes } from './plan.js';
 
-export function menuMarkup(bank,active,bookmarks) {
+export function menuMarkup(bank,active,bookmarks,weakness) {
   return `${header('Exam Cram')}<section class="paper stack cram-hub">
     <p>${bank.length} Java questions spanning all nine teaching weeks.</p>
     <div class="row">${active?button(active.complete?'Review last session':'Resume session','primary','data-cram-resume'):''}
@@ -14,6 +14,7 @@ export function menuMarkup(bank,active,bookmarks) {
       <label class="field" for="cram-mode">Study mode</label>
       <select id="cram-mode" name="mode">${Object.entries(modes).map(([id,mode])=>`<option value="${id}">${mode.title}</option>`).join('')}</select>
       <p class="muted" data-cram-mode-detail></p>
+      <p data-cram-weakness hidden>${escape(weakness)}</p>
       <div class="cram-fields">
         <div class="stack"><label class="field" for="cram-week">Topic</label>
           <select name="week" id="cram-week"><option value="">All weeks</option>${weeks.map(({week,topic})=>`<option value="${week}">Week ${week} · ${escape(topic)}</option>`).join('')}</select></div>
@@ -34,6 +35,7 @@ export function bindCramMenu(root,{start,resume,bookmarks}) {
   function update() {
     const mode=form.elements.mode.value;
     root.querySelector('[data-cram-mode-detail]').textContent=modes[mode].description;
+    root.querySelector('[data-cram-weakness]').hidden=mode!=='weak';
     root.querySelector('[data-cram-count]').hidden=mode==='learn';
     root.querySelector('[data-cram-duration]').hidden=mode!=='mock';
     form.elements.count.disabled=mode==='learn';
