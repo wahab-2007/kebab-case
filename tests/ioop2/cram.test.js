@@ -87,7 +87,7 @@ test('cheat sheet searches summaries, definitions and Java examples',()=>{
 });
 
 test('recorded Java executions still match their displayed snippets and answers',()=>{
-  assert.ok(Object.keys(recordings).length>=75);
+  assert.deepEqual(Object.keys(recordings),bank.filter(question=>question.exercise?.type==='output').map(question=>question.id));
   for (const id of Object.keys(recordings)) {
     const question=lookup.get(id);
     assert.ok(question?.code,id);
