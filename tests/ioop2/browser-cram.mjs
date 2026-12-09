@@ -9,6 +9,7 @@ export async function runCramBrowserChecks(browser, url) {
   try {
     await page.goto(cram);
     await page.getByRole('heading',{name:'Exam Cram',exact:true}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await click('Start cram session');
     await page.getByRole('heading',{name:'What is printed?',exact:true}).waitFor();
     await page.keyboard.press('2');
@@ -61,6 +62,20 @@ export async function runCramBrowserChecks(browser, url) {
     await page.getByText('0 unanswered',{exact:false}).waitFor();
     await click('Review all answers');
     await page.getByText(/^Correct answer:/).waitFor();
+    await click('Cram menu');
+    await page.getByLabel('Teaching week').selectOption('1');
+    await page.getByLabel('Specific topic').selectOption('w1-04');
+    await click('Start cram session');
+    await click('Skip question');
+    await page.getByRole('heading',{name:'Predict the exact output.',exact:true}).waitFor();
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+    await page.getByText('Execution visualiser',{exact:true}).click();
+    await click('Next step');
+    assert.equal(await page.locator('.trace-state pre').textContent(),'7\n');
+    await click('Next step');
+    assert.equal(await page.locator('.trace-line[aria-current]').count(),0);
+    assert.equal(await page.locator('.trace-state pre').textContent(),'7\n-7\n');
     assert.deepEqual(errors,[]);
   } finally {
     await page.close();

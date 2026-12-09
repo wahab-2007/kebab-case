@@ -10,6 +10,8 @@ import { planCram, priorLessonMisses } from '../../src/ioop2/cram/plan.js';
 import { sessionRules } from '../../src/ioop2/cram/rules.js';
 import { cleanCramProgress, logCramAnswer } from '../../src/ioop2/cram/save.js';
 import { cramScore, createCramSession, moveCram, submitCram } from '../../src/ioop2/cram/session.js';
+import recordings from '../../src/ioop2/cram/verified-snapshots.json' with { type:'json' };
+import { verifiedSnapshotTrace } from '../../src/ioop2/cram/snapshots.js';
 import { traceFrames } from '../../src/ioop2/cram/trace.js';
 
 const curriculum=await readCurriculum();
@@ -82,4 +84,20 @@ test('cheat sheet searches summaries, definitions and Java examples',()=>{
   assert.ok(findSheetEntries(sheet,'POSTFIX x++').some(item=>item.title==='Expressions and loops'));
   assert.ok(findSheetEntries(sheet,'thread visibility').some(item=>item.title==='Visibility'));
   assert.deepEqual(findSheetEntries(sheet,'unfindable-word-123'),[]);
+});
+
+test('recorded Java executions still match their displayed snippets and answers',()=>{
+  assert.ok(Object.keys(recordings).length>=75);
+  for (const id of Object.keys(recordings)) {
+    const question=lookup.get(id);
+    assert.ok(question?.code,id);
+    const trace=verifiedSnapshotTrace(id,question.code);
+    assert.ok(trace,id);
+    const frames=traceFrames(trace.steps);
+    assert.ok(frames.length>=2,id);
+    const lines=question.code.split('\n');
+    assert.ok(frames.slice(0,-1).every(frame=>lines[frame.line-1]?.trim()),id);
+    assert.equal(frames.at(-1).output.replace(/\n$/,''),question.exercise.answer,id);
+    assert.equal(verifiedSnapshotTrace(id,question.code+' '),undefined,id);
+  }
 });
