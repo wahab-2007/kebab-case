@@ -1,0 +1,47 @@
+import { formativeQuestion as q } from './model.js';
+
+export const quizE = {
+  id: 'e', title: 'Quiz E', week: 6, topic: 'Collections and exceptions',
+  questions: [
+    q('e-1', 'w6-01', 'single', 'Identify the correct statement(s).',
+      ['A. An abstract class and an interface can both have a constructor.', 'B. Neither statement is correct.',
+       'C. Abstract classes and interfaces both permit multiple inheritance in Java.', 'D. Both statements are correct.'],
+      1, 'An abstract class can run a constructor when a concrete subclass object is created. An interface has no constructor. An abstract class can extend just one class, while an interface can extend multiple interfaces.',
+      ['The abstract class can have a constructor. The interface cannot.', 'Both technical claims are false as written.',
+       'Classes have one direct superclass. Interfaces can have multiple direct parent interfaces.', 'Both claims make generalisations that do not hold.']),
+    q('e-2', 'w6-04', 'match', 'Match the collection type to its definition.',
+      ['A type that maps keys to values.', 'A collection that does not allow duplicate elements.', 'An ordered collection that may contain duplicate elements.'],
+      [0, 1, 2], 'Pick a collection based on how you want to find items and whether repeated values are meaningful.',
+      ['A `Map` can associate each username with a score. Use the username as the key and look up its score.',
+       'A `Set` of attendee IDs contains an ID once even if that ID is added again.',
+       'A `List` of stops can contain the same stop twice and preserves where each occurrence appears.'],
+      { pairs: ['Map', 'Set', 'List'] }),
+    q('e-3', 'w6-02', 'single', 'What would be the output of the following code? Assume all necessary packages have been imported.',
+      ['A. It will run and output `[one, two, three] [one, two, three]`', 'B. Code will compile but have an error at runtime.',
+       'C. It will run and output `[one, two, three] [Ljava.lang.String;@e45f292`', 'D. Code will not compile.'],
+      2, 'The list supplies a readable string containing its elements. The array uses the inherited `Object.toString()` representation when it is concatenated with a string.',
+      ['The second half would list elements if you explicitly used `Arrays.toString(strings)`.',
+       'Both the list creation and string concatenation can finish successfully.',
+       'The list shows its contents. The second half follows the array type, @, and a hexadecimal hash.',
+       'Both the generic list assignment and the string concatenation are legal.'],
+      { code: `String[] strings = new String[] {"one", "two", "three"};
+List<String> stringList = Arrays.asList(strings);
+System.out.println(stringList + " " + strings);`,
+        clarification: 'The hexadecimal suffix is illustrative and may differ between executions. The value is a hash, and Java does not promise that it is a memory address.',
+        lines: [
+          ['`String[] strings = new String[] {"one", "two", "three"};`', 'Allocate a String array of length three and initialise its three slots.'],
+          ['`List<String> stringList = Arrays.asList(strings);`', 'Create a fixed-size list view backed by the array. The list knows how to display the individual elements.'],
+          ['`System.out.println(stringList + " " + strings);`', 'Convert the list and array to text, join them with one space, and print. The two conversions use different implementations.'],
+        ],
+        examples: [{ title: 'Print readable array contents', code: 'System.out.println(java.util.Arrays.toString(strings));' }],
+      }),
+    q('e-4', 'w6-06', 'multi', 'What are some situations where an uncaught exception is appropriate in Java?',
+      ['A. An object is null.', 'B. Going out of bounds on an array.', 'C. File not found.', 'D. Device is not turned on.'],
+      [0, 1], 'The assessment distinguishes common programming errors signalled by unchecked exceptions from conditions an application may be expected to recover from.',
+      ['Calling an instance method through a null reference can throw `NullPointerException`, an unchecked exception.',
+       'Reading an invalid index can throw `ArrayIndexOutOfBoundsException`, also unchecked.',
+       '`FileNotFoundException` is checked. Catch it where you can recover, or declare it so the caller can handle it.',
+       'An unavailable device is an operating condition. A program can handle it by explaining the issue or retrying when appropriate.'],
+      { clarification: 'Storing or passing null alone does not throw. Dereferencing it can. Checked exceptions must be caught or declared, while unchecked exceptions can still be caught when recovery makes sense.' }),
+  ],
+};
