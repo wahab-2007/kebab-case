@@ -5,6 +5,7 @@ import { explanationMarkup, reviewQuestionsMarkup } from './explanation.js';
 import { bindCramMenu, menuMarkup } from './menu.js';
 import { modes, planCram } from './plan.js';
 import { logCramAnswer } from './save.js';
+import { mountTrace } from './trace.js';
 import { cramScore, createCramSession, moveCram, submitCram } from './session.js';
 
 export function showCram(ctx,curriculum) {
@@ -15,7 +16,8 @@ export function showCram(ctx,curriculum) {
   const progress=save.cram;
   let session;
   let timer;
-  ctx.cleanup(stopClock);
+  let stopTrace=()=>{};
+  ctx.cleanup(()=>{stopClock();stopTrace();});
 
   function stopClock() {
     clearInterval(timer);
@@ -49,6 +51,7 @@ export function showCram(ctx,curriculum) {
 
   function menu() {
     stopClock();
+    stopTrace();
     root.onkeydown=null;
     root.innerHTML=menuMarkup(bank,progress.active);
     bindCramMenu(root,{start,resume});
@@ -56,6 +59,7 @@ export function showCram(ctx,curriculum) {
 
   function draw(focus=false) {
     stopClock();
+    stopTrace();
     if (session.complete&&!session.review) { result(); return; }
     if (!session.complete&&session.deadline&&Date.now()>=session.deadline) { finish();return; }
     const question=questions.get(session.ids[session.position]);
@@ -93,8 +97,11 @@ export function showCram(ctx,curriculum) {
           </div>
         </form>
         ${reveal?explanationMarkup(question,reply):''}
+        ${reveal&&question.trace?'<div data-cram-trace></div>':''}
       </section>`;
     if (question.code) root.querySelector('[data-cram-code]').append(createCodeBlock(question.code));
+    const trace=root.querySelector('[data-cram-trace]');
+    if (trace) stopTrace=mountTrace(trace,question);
     root.querySelector('[data-cram-example]')?.append(createCodeBlock(question.example.code));
     const form=root.querySelector('[data-cram-form]');
     form.oninput=()=>{
@@ -204,6 +211,7 @@ export function showCram(ctx,curriculum) {
 
   function result() {
     stopClock();
+    stopTrace();
     const score=cramScore(session);
     root.innerHTML=`${header('Cram results')}<section class="paper stack">
       <p>${score.correct} of ${score.total} correct · ${score.remaining} unanswered</p>
