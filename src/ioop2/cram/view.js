@@ -1,6 +1,7 @@
 import { button, escape, header } from '../../shared/ui.js';
 import { createCodeBlock } from '../exercises/code.js';
 import { buildCramBank } from './bank.js';
+import { explanationMarkup } from './explanation.js';
 import { cramScore, createCramSession, moveCram, submitCram } from './session.js';
 
 export function showCram(ctx,curriculum) {
@@ -49,11 +50,10 @@ export function showCram(ctx,curriculum) {
             ${button(reply?.checked?'Next question':'Skip question','secondary','data-cram-next')}
           </div>
         </form>
-        ${reply?.checked?`<div class="feedback ${reply.correct?'':'error'}" role="status"><strong>${reply.correct?'Correct':'Incorrect'}</strong>
-          <p>Correct answer: ${question.answer.map(index=>String.fromCharCode(65+index)+' — '+escape(question.options[index].text)).join(' · ')}</p>
-          <p>${escape(question.explanation)}</p></div>`:''}
+        ${reply?.checked?explanationMarkup(question,reply):''}
       </section>`;
     if (question.code) root.querySelector('[data-cram-code]').append(createCodeBlock(question.code));
+    root.querySelector('[data-cram-example]')?.append(createCodeBlock(question.example.code));
     const form=root.querySelector('[data-cram-form]');
     form.oninput=()=>{
       session.selection=new FormData(form).getAll('answer').map(Number);
