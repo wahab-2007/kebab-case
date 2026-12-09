@@ -24,7 +24,12 @@ const lessons = allLessons.filter(lesson => lesson.week !== 0);
 const challengeName = week => `Week ${week} assessment`;
 const feedbackSounds = {incorrect:'wrong',question:'select',page:'nav'};
 
-export function show(ctx) {
+export async function show(ctx) {
+  if (ctx.parts[0]==='cram') {
+    const { showCram }=await import('./cram/view.js');
+    if (ctx.current()) showCram(ctx,curriculum);
+    return;
+  }
   const root=ctx.root;
   root.innerHTML=`<div id="ioop2-course" class="app-content">
     <div class="page-intro">
@@ -32,6 +37,7 @@ export function show(ctx) {
       <div class="course-overview"><p id="course-progress" class="muted"></p>
         <progress id="course-meter" value="0" aria-label="Lessons completed"></progress></div>
       <div class="course-actions">
+        <a class="button primary" href="#ioop2/cram">Exam Cram</a>
         <button class="button primary" id="continuous-course" data-action="continuous-course">Start continuous course</button>
         <button class="button" id="next-checkpoint" data-action="next-checkpoint"><span id="next-checkpoint-label">Next checkpoint</span></button>
         <button class="button" id="beginner-checkpoint" data-action="beginner-checkpoint">Start from zero</button>

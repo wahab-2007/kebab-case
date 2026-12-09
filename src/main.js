@@ -13,7 +13,7 @@ import { show as showHome } from './shared/home.js';
 
 const nav = [['home','Home'],['ioop2','IOOP2'],['af2','AF2'],['arcade','Arcade'],['revision','Revision'],['collection','Collection'],['settings','Settings']];
 const courseNav = {
-  ioop2:[['','Learn'],['revision','Practice'],['lab','Java Lab'],['exam','Assessments'],['library','Reference'],['glossary','Glossary']],
+  ioop2:[['','Learn'],['cram','Exam Cram'],['revision','Practice'],['lab','Java Lab'],['exam','Assessments'],['library','Reference'],['glossary','Glossary']],
   af2:[['','Learn'],['practice','Practice'],['lab','Maths Lab'],['exam','Assessments'],['reference','Reference']],
 };
 const views = import.meta.glob(['./ioop2/main.js','./af2/main.js','./arcade/main.js','./shared/{revision,settings,collection}.js']);
